@@ -11,7 +11,7 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function attachViaPageBridge({ filename, mimeType, dataBase64 }, timeoutMs = 12000) {
+  function callPageBridge(type, payload = {}, timeoutMs = 12000) {
     return new Promise((resolve) => {
       const requestId = `cnqs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       let timer = null;
@@ -34,9 +34,9 @@
       window.postMessage(
         {
           source: 'CNQS_ISOLATED',
-          type: 'ATTACH_PDF',
+          type,
           requestId,
-          payload: { filename, mimeType, dataBase64 },
+          payload,
         },
         window.location.origin
       );
@@ -135,215 +135,105 @@
   }
 
   /**
-   * Upload and send a single PDF through WhatsApp Web's normal UI.
-   * Returns { outcome: 'delivered_confirmed' | 'sent_confirmed' | 'uncertain' | 'failed', error?: string }
+   * Queue all PDFs in the package into WhatsApp Web's preview in exact order,
+   * then click Send once to send all of them.
    */
-  async function sendSinglePdf(session, item, settings) {
-    const abortCheck = () => {
-      if (session.cancelRequested) return 'Cancelled by user.';
-      return assertChatUnchanged(session);
-    };
-
-    // 1. Fetch PDF binary from service worker (IndexedDB)
-    item.status = 'uploading';
-    updatePanel();
-
-    const fileResp = await chrome.runtime.sendMessage({
-      type: 'CNQS_GET_PDF_FILE',
-      resourceId: item.resourceId,
-    });
-
-    if (!fileResp?.ok || !fileResp.dataBase64) {
-      return {
-        outcome: 'failed',
-        error: fileResp?.error || `Failed to read ${item.label} from library.`,
-      };
-    }
-
-    const abortAfterRead = abortCheck();
-    if (abortAfterRead) return { outcome: 'failed', error: abortAfterRead };
-
-    // 2. Snapshot outgoing messages BEFORE attaching/sending
-    const beforeMsgs = ns.dom.getOutgoingMessages();
-    const beforeCount = beforeMsgs.length;
-    const beforeLastEl = beforeCount > 0 ? beforeMsgs[beforeCount - 1] : null;
-
-    // 3. Attach PDF in WhatsApp Web's MAIN world (handles dynamic <input type="file"> & native drop)
-    const attachResult = await attachViaPageBridge({
-      filename: fileResp.filename,
-      mimeType: fileResp.mimeType || 'application/pdf',
-      dataBase64: fileResp.dataBase64,
-    });
-
-    if (!attachResult?.ok) {
-      return {
-        outcome: 'failed',
-        error: attachResult?.error || `Could not attach "${fileResp.filename}" in WhatsApp Web.`,
-      };
-    }
-
-    // 5. Wait for Document Preview Send button to appear (do NOT touch caption!)
-    const previewSendBtn = await waitForCondition(() => ns.dom.findPreviewSendButton(), {
-      timeoutMs: 10000,
-      intervalMs: 120,
-      abortCheck,
-    });
-
-    if (!previewSendBtn) {
-      return {
-        outcome: 'failed',
-        error: `WhatsApp document preview did not open for "${fileResp.filename}".`,
-      };
-    }
-
-    // Small settle delay so WhatsApp finishes binding the attachment preview
-    await sleep(300);
-
-    const abortBeforeClick = abortCheck();
-    if (abortBeforeClick) return { outcome: 'failed', error: abortBeforeClick };
-
-    // 6. Click Send in the preview overlay
-    item.status = 'send_triggered';
-    updatePanel();
-    previewSendBtn.click();
-
-    // 7. Wait for preview overlay to close (confirms WhatsApp accepted the Send action)
-    const previewClosed = await waitForCondition(() => !ns.dom.findPreviewSendButton(), {
-      timeoutMs: 8000,
-      intervalMs: 120,
-      abortCheck,
-    });
-
-    if (!previewClosed) {
-      return {
-        outcome: 'uncertain',
-        error: `Clicked Send for "${fileResp.filename}", but preview did not close as expected.`,
-      };
-    }
-
-    // 8. Brief check (up to 1.5s) for check-mark icon, then continue immediately to next PDF
-    const quickConfirmMs = Math.min(settings?.confirmTimeoutMs || 1500, 1500);
-    const confirmStart = Date.now();
-    while (Date.now() - confirmStart < quickConfirmMs) {
-      const abortMsg = abortCheck();
-      if (abortMsg) {
-        return { outcome: 'failed', error: abortMsg };
-      }
-
-      const currentMsgs = ns.dom.getOutgoingMessages();
-      const newMsgEl =
-        currentMsgs.length > beforeCount
-          ? currentMsgs[currentMsgs.length - 1]
-          : currentMsgs.length > 0 && currentMsgs[currentMsgs.length - 1] !== beforeLastEl
-            ? currentMsgs[currentMsgs.length - 1]
-            : null;
-
-      if (newMsgEl) {
-        const observedStatus = ns.dom.inspectMessageDeliveryStatus(newMsgEl);
-        if (observedStatus === 'delivered_confirmed') {
-          return { outcome: 'delivered_confirmed' };
-        }
-        if (observedStatus === 'sent_confirmed') {
-          return { outcome: 'sent_confirmed' };
-        }
-      }
-
-      await sleep(150);
-    }
-
-    // Preview closed cleanly after Send click — continue immediately to the next PDF
-    return { outcome: 'sent_confirmed' };
-  }
-
   async function runLoop() {
     if (isLoopRunning || !activeSession) return;
     isLoopRunning = true;
 
     try {
       const settingsResp = await chrome.runtime.sendMessage({ type: 'CNQS_GET_SETTINGS' });
-      const settings = settingsResp?.settings || { stepDelayMs: 750, confirmTimeoutMs: 15000 };
+      const settings = settingsResp?.settings || { stepDelayMs: 400 };
 
-      while (activeSession && activeSession.state === 'running') {
+      // 1. Upload / queue each PDF in exact manifest order into the preview
+      for (let idx = 0; idx < activeSession.items.length; idx++) {
         if (activeSession.cancelRequested) {
           activeSession.state = 'cancelled';
-          break;
+          return;
         }
 
         if (activeSession.pauseRequested) {
           activeSession.state = 'paused';
           activeSession.pauseRequested = false;
-          break;
+          return;
         }
 
-        const nextIdx = activeSession.items.findIndex(
-          (i) => !['sent_confirmed', 'delivered_confirmed', 'skipped_by_user'].includes(i.status)
-        );
-
-        if (nextIdx === -1) {
-          activeSession.state = 'completed';
-          break;
+        const item = activeSession.items[idx];
+        if (['sent_confirmed', 'delivered_confirmed', 'skipped_by_user'].includes(item.status)) {
+          continue;
         }
 
         const chatErr = assertChatUnchanged(activeSession);
         if (chatErr) {
           activeSession.state = 'failed';
           activeSession.error = chatErr;
-          break;
+          return;
         }
 
-        activeSession.currentIndex = nextIdx;
-        const item = activeSession.items[nextIdx];
+        activeSession.currentIndex = idx;
+        item.status = 'uploading';
         updatePanel();
 
-        let result;
-        try {
-          result = await sendSinglePdf(activeSession, item, settings);
-        } catch (err) {
-          result = {
-            outcome: item.status === 'send_triggered' ? 'uncertain' : 'failed',
-            error: err?.message || 'Unexpected error during send.',
-          };
-        }
+        const fileResp = await chrome.runtime.sendMessage({
+          type: 'CNQS_GET_PDF_FILE',
+          resourceId: item.resourceId,
+        });
 
-        if (activeSession.cancelRequested) {
-          item.status = item.status === 'send_triggered' ? 'uncertain' : 'pending';
-          activeSession.state = 'cancelled';
-          break;
-        }
-
-        if (result.outcome === 'delivered_confirmed' || result.outcome === 'sent_confirmed') {
-          item.status = result.outcome;
-          item.error = null;
-          updatePanel();
-        } else if (result.outcome === 'uncertain') {
-          item.status = 'uncertain';
-          item.error = result.error;
-          activeSession.state = 'awaiting_confirmation';
-          activeSession.error = result.error;
-          break;
-        } else {
+        if (!fileResp?.ok || !fileResp.dataBase64) {
           item.status = 'failed';
-          item.error = result.error;
+          item.error = fileResp?.error || `Failed to read ${item.label} from library.`;
           activeSession.state = 'failed';
-          activeSession.error = result.error;
-          break;
+          activeSession.error = item.error;
+          return;
         }
 
-        // Check pause/cancel before cooldown
-        if (activeSession.pauseRequested) {
-          activeSession.state = 'paused';
-          activeSession.pauseRequested = false;
-          break;
+        const msgType = idx === 0 || !ns.dom.findPreviewSendButton()
+          ? 'ATTACH_FIRST_PDF'
+          : 'ADD_PDF_TO_PREVIEW';
+
+        const attachResult = await callPageBridge(msgType, {
+          filename: fileResp.filename,
+          mimeType: fileResp.mimeType || 'application/pdf',
+          dataBase64: fileResp.dataBase64,
+        });
+
+        if (!attachResult?.ok) {
+          item.status = 'failed';
+          item.error = attachResult?.error || `Could not attach "${fileResp.filename}".`;
+          activeSession.state = 'failed';
+          activeSession.error = item.error;
+          return;
         }
 
-        // Cooldown between sequential PDFs
-        const hasMore = activeSession.items.some(
-          (i) => !['sent_confirmed', 'delivered_confirmed', 'skipped_by_user'].includes(i.status)
-        );
-        if (hasMore) {
-          await sleep(settings.stepDelayMs || 750);
+        item.status = 'send_triggered';
+        updatePanel();
+
+        if (idx < activeSession.items.length - 1) {
+          await sleep(Math.min(settings.stepDelayMs || 400, 600));
         }
       }
+
+      if (activeSession.cancelRequested) {
+        activeSession.state = 'cancelled';
+        return;
+      }
+
+      // 2. All PDFs are queued in preview — click the green Send button once!
+      const sendRes = await callPageBridge('CLICK_PREVIEW_SEND', {}, 10000);
+      if (!sendRes?.ok) {
+        activeSession.state = 'failed';
+        activeSession.error = sendRes?.error || 'Could not click WhatsApp preview Send button.';
+        return;
+      }
+
+      for (const item of activeSession.items) {
+        if (item.status === 'send_triggered' || item.status === 'uploading') {
+          item.status = 'sent_confirmed';
+          item.error = null;
+        }
+      }
+      activeSession.state = 'completed';
     } finally {
       isLoopRunning = false;
       if (activeSession) {

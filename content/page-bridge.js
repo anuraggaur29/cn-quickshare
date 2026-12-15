@@ -55,7 +55,7 @@
     return r.width > 0 && r.height > 0;
   }
 
-  function isPreviewOpen() {
+  function findPreviewSendButton() {
     const footer = document.querySelector('#main footer');
     const header = document.querySelector('#main header');
     const selectors = [
@@ -72,13 +72,17 @@
         if (footer && footer.contains(el)) continue;
         if (header && header.contains(el)) continue;
         const btn = el.closest('button, [role="button"]') || el;
-        if (isVisible(btn)) return true;
+        if (isVisible(btn)) return btn;
       }
     }
-    return false;
+    return null;
   }
 
-  async function waitForPreview(timeoutMs = 2500) {
+  function isPreviewOpen() {
+    return Boolean(findPreviewSendButton());
+  }
+
+  async function waitForPreview(timeoutMs = 3500) {
     const start = Date.now();
     while (Date.now() - start < timeoutMs) {
       if (isPreviewOpen()) return true;
@@ -114,12 +118,40 @@
     const byTestId = document.querySelector('[data-testid="mi-attach-document"]');
     if (byTestId && isVisible(byTestId)) return byTestId;
 
-    // Look for any visible leaf span/div with exact text "Document" inside the popup menu
     const allEls = Array.from(document.querySelectorAll('span, div, li, button'));
     for (const el of allEls) {
       if (!isVisible(el)) continue;
       if (el.children.length === 0 && (el.textContent || '').trim() === 'Document') {
         return el.closest('li, [role="menuitem"], [role="button"], button') || el;
+      }
+    }
+    return null;
+  }
+
+  function findPreviewAddButton() {
+    const footer = document.querySelector('#main footer');
+    const header = document.querySelector('#main header');
+    const selectors = [
+      '[data-testid="add-more-media"]',
+      'button[aria-label*="Add" i]',
+      'div[role="button"][aria-label*="Add" i]',
+      'span[data-icon="plus"]',
+      'span[data-icon="plus-rounded"]',
+      'svg[data-icon="plus"]',
+    ];
+    for (const sel of selectors) {
+      const matches = Array.from(document.querySelectorAll(sel));
+      for (const el of matches) {
+        if (footer && footer.contains(el)) continue;
+        if (header && header.contains(el)) continue;
+        const btn = el.closest('button, [role="button"]') || el;
+        // Must be in the bottom area of the preview (near thumbnails)
+        if (isVisible(btn)) {
+          const rect = btn.getBoundingClientRect();
+          if (rect.top > window.innerHeight * 0.5) {
+            return btn;
+          }
+        }
       }
     }
     return null;
@@ -133,32 +165,31 @@
     }
   }
 
-  async function attachPdfInMainWorld({ filename, mimeType, dataBase64 }) {
+  function buildDataTransfer({ filename, mimeType, dataBase64 }) {
     const bytes = base64ToUint8Array(dataBase64);
     const pdfFile = new File([bytes], filename, { type: mimeType || 'application/pdf' });
     const dt = new DataTransfer();
     dt.items.add(pdfFile);
+    return dt;
+  }
 
-    // Strategy 1: ClipboardEvent('paste') on the active chat composer
+  async function attachFirstPdf(payload) {
+    const dt = buildDataTransfer(payload);
+
+    // Strategy 1: Paste directly into the active chat composer
     closeAttachMenuIfOpen();
     await sleep(80);
     const composer = document.querySelector('#main footer div[contenteditable="true"]');
     if (composer) {
       try {
         composer.focus();
-        const pasteEvt = new ClipboardEvent('paste', {
-          bubbles: true,
-          cancelable: true,
-          clipboardData: dt,
-        });
-        composer.dispatchEvent(pasteEvt);
+        composer.dispatchEvent(
+          new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: dt })
+        );
         if (await waitForPreview(3500)) {
-          console.debug('[CN QuickShare] Attached via paste:', filename);
           return { ok: true, method: 'paste' };
         }
-      } catch (e) {
-        console.debug('[CN QuickShare] Paste strategy failed:', e);
-      }
+      } catch {}
     }
 
     // Strategy 2: Open Attach menu -> arm input.click() interceptor -> click "Document"
@@ -175,7 +206,6 @@
       }
 
       if (docItem) {
-        // Check if WhatsApp mounted an <input type="file"> inside the menu
         const menuContainer = docItem.closest('ul, [role="menu"], [role="dialog"], div');
         const menuInput =
           docItem.querySelector('input[type="file"]') ||
@@ -186,13 +216,11 @@
           menuInput.files = dt.files;
           menuInput.dispatchEvent(new Event('input', { bubbles: true }));
           menuInput.dispatchEvent(new Event('change', { bubbles: true }));
-          if (await waitForPreview(2500)) {
-            console.debug('[CN QuickShare] Attached via menu input:', filename);
+          if (await waitForPreview(3000)) {
             return { ok: true, method: 'menu_input' };
           }
         }
 
-        // Otherwise arm HTMLInputElement.prototype.click interceptor and click Document
         const interceptPromise = new Promise((resolve) => {
           armedTransfer = dt;
           armedResolve = resolve;
@@ -204,47 +232,146 @@
 
         docItem.click();
         const res = await interceptPromise;
-        if (res.ok && (await waitForPreview(2500))) {
-          console.debug('[CN QuickShare] Attached via click intercept:', filename);
+        if (res.ok && (await waitForPreview(3000))) {
           return { ok: true, method: 'input_click_intercept' };
         }
       }
     }
 
-    // Strategy 3: Close attach menu and dispatch Drag & Drop onto #main
+    // Strategy 3: Drag & Drop onto #main
     closeAttachMenuIfOpen();
-    await sleep(120);
-    const dropTargets = [
-      document.querySelector('#main [data-testid="conversation-panel-messages"]'),
-      document.querySelector('#main'),
-    ].filter(Boolean);
-
-    for (const target of dropTargets) {
+    await sleep(100);
+    const dropTarget =
+      document.querySelector('#main [data-testid="conversation-panel-messages"]') ||
+      document.querySelector('#main');
+    if (dropTarget) {
       const dragInit = { bubbles: true, cancelable: true, dataTransfer: dt };
-      target.dispatchEvent(new DragEvent('dragenter', dragInit));
+      dropTarget.dispatchEvent(new DragEvent('dragenter', dragInit));
       await sleep(80);
-      target.dispatchEvent(new DragEvent('dragover', dragInit));
+      dropTarget.dispatchEvent(new DragEvent('dragover', dragInit));
       await sleep(80);
-      target.dispatchEvent(new DragEvent('drop', dragInit));
-      if (await waitForPreview(2000)) {
-        console.debug('[CN QuickShare] Attached via drop:', filename);
+      dropTarget.dispatchEvent(new DragEvent('drop', dragInit));
+      if (await waitForPreview(2500)) {
         return { ok: true, method: 'main_world_drop' };
       }
     }
 
     return {
       ok: false,
-      error: `WhatsApp document preview did not open for "${filename}".`,
+      error: `WhatsApp document preview did not open for "${payload.filename}".`,
     };
+  }
+
+  async function addPdfToOpenPreview(payload) {
+    if (!isPreviewOpen()) {
+      return attachFirstPdf(payload);
+    }
+
+    const dt = buildDataTransfer(payload);
+
+    // Strategy 1: Click the preview's "+" (Add file) button with input.click() armed
+    const addBtn = findPreviewAddButton();
+    if (addBtn) {
+      const interceptPromise = new Promise((resolve) => {
+        armedTransfer = dt;
+        armedResolve = resolve;
+        armedTimer = setTimeout(() => {
+          disarm();
+          resolve({ ok: false, error: 'Preview + button did not call input.click().' });
+        }, 2000);
+      });
+
+      addBtn.click();
+      const res = await interceptPromise;
+      if (res.ok) {
+        await sleep(300);
+        return { ok: true, method: 'preview_add_btn' };
+      }
+    }
+
+    // Strategy 2: Paste into preview / caption box or drop onto preview container
+    const sendBtn = findPreviewSendButton();
+    const previewContainer = sendBtn?.closest('div[tabindex="-1"], div[data-animate-modal-popup="true"]') || document.querySelector('#main');
+    if (previewContainer) {
+      const dragInit = { bubbles: true, cancelable: true, dataTransfer: dt };
+      previewContainer.dispatchEvent(new DragEvent('dragenter', dragInit));
+      await sleep(60);
+      previewContainer.dispatchEvent(new DragEvent('dragover', dragInit));
+      await sleep(60);
+      previewContainer.dispatchEvent(new DragEvent('drop', dragInit));
+      await sleep(350);
+      return { ok: true, method: 'preview_drop' };
+    }
+
+    return {
+      ok: false,
+      error: `Could not add "${payload.filename}" to open WhatsApp preview.`,
+    };
+  }
+
+  async function clickPreviewSend() {
+    const sendBtn = findPreviewSendButton();
+    if (!sendBtn) {
+      return { ok: false, error: 'Preview Send button not found.' };
+    }
+
+    // Dispatch full pointer/mouse click sequence in MAIN world so React always handles it
+    const rect = sendBtn.getBoundingClientRect();
+    const coords = {
+      bubbles: true,
+      cancelable: true,
+      view: window,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    };
+    sendBtn.dispatchEvent(new PointerEvent('pointerdown', coords));
+    sendBtn.dispatchEvent(new MouseEvent('mousedown', coords));
+    sendBtn.dispatchEvent(new PointerEvent('pointerup', coords));
+    sendBtn.dispatchEvent(new MouseEvent('mouseup', coords));
+    sendBtn.click();
+
+    // Wait up to 6s for preview overlay to close
+    const start = Date.now();
+    while (Date.now() - start < 6000) {
+      if (!isPreviewOpen()) {
+        return { ok: true };
+      }
+      await sleep(120);
+    }
+
+    // Fallback: press Enter on caption input if preview is still open
+    const caption = document.querySelector('div[aria-label*="caption" i][contenteditable="true"]');
+    if (caption) {
+      caption.focus();
+      caption.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true })
+      );
+      await sleep(800);
+      if (!isPreviewOpen()) {
+        return { ok: true };
+      }
+    }
+
+    return { ok: false, error: 'Clicked Send, but WhatsApp preview did not close.' };
   }
 
   window.addEventListener('message', async (event) => {
     if (event.source !== window) return;
     const msg = event.data;
-    if (!msg || msg.source !== 'CNQS_ISOLATED' || msg.type !== 'ATTACH_PDF') return;
+    if (!msg || msg.source !== 'CNQS_ISOLATED') return;
 
     try {
-      const result = await attachPdfInMainWorld(msg.payload);
+      let result;
+      if (msg.type === 'ATTACH_FIRST_PDF') {
+        result = await attachFirstPdf(msg.payload);
+      } else if (msg.type === 'ADD_PDF_TO_PREVIEW') {
+        result = await addPdfToOpenPreview(msg.payload);
+      } else if (msg.type === 'CLICK_PREVIEW_SEND') {
+        result = await clickPreviewSend();
+      } else {
+        return;
+      }
+
       window.postMessage(
         { source: 'CNQS_MAIN', requestId: msg.requestId, ...result },
         window.location.origin
@@ -256,7 +383,7 @@
           source: 'CNQS_MAIN',
           requestId: msg.requestId,
           ok: false,
-          error: err?.message || 'Main-world attach error',
+          error: err?.message || 'Main-world bridge error',
         },
         window.location.origin
       );
