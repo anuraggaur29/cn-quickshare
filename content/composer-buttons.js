@@ -80,7 +80,12 @@
     libBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      chrome.runtime.sendMessage({ type: 'CNQS_OPEN_DASHBOARD' });
+      try {
+        if (!chrome.runtime?.id) throw new Error('Extension context invalidated');
+        chrome.runtime.sendMessage({ type: 'CNQS_OPEN_DASHBOARD' });
+      } catch {
+        alert('CN QuickShare was reloaded. Please refresh this WhatsApp Web tab (F5).');
+      }
     });
     bar.appendChild(libBtn);
 

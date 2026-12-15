@@ -249,6 +249,14 @@
 
   async function startPackageSend(packageId) {
     // 1. Duplicate-click / concurrent session protection
+    if (!chrome.runtime?.id) {
+      ns.progressPanel.showNotice({
+        title: 'Tab Refresh Needed',
+        message: 'CN QuickShare was reloaded. Please refresh this WhatsApp Web tab (F5) and try again.',
+        type: 'warn',
+      });
+      return;
+    }
     if (isSessionBusy()) {
       ns.progressPanel.showNotice({
         title: 'Sending Already In Progress',
