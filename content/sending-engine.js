@@ -149,36 +149,53 @@
     const beforeCount = beforeMsgs.length;
     const beforeLastEl = beforeCount > 0 ? beforeMsgs[beforeCount - 1] : null;
 
-    // 3. Ensure document <input type="file"> is mounted (click Attach if needed)
+    // 3. Attach PDF via <input type="file"> if mounted, otherwise via native Drag & Drop onto #main
     let fileInput = ns.dom.findDocumentFileInput();
+    let openedAttachMenu = false;
+
     if (!fileInput) {
       const attachBtn = ns.dom.findAttachButton();
-      if (!attachBtn) {
-        return {
-          outcome: 'failed',
-          error: 'Could not find WhatsApp Web Attach (+) button. WhatsApp UI may have changed.',
-        };
+      if (attachBtn) {
+        attachBtn.click();
+        openedAttachMenu = true;
+        fileInput = await waitForCondition(() => ns.dom.findDocumentFileInput(), {
+          timeoutMs: 1200,
+          intervalMs: 100,
+          abortCheck,
+        });
       }
-      attachBtn.click();
-      fileInput = await waitForCondition(() => ns.dom.findDocumentFileInput(), {
-        timeoutMs: 4000,
-        intervalMs: 100,
-        abortCheck,
-      });
     }
 
-    if (!fileInput) {
-      return {
-        outcome: 'failed',
-        error: 'Could not locate WhatsApp Web document file input.',
-      };
-    }
-
-    // 4. Inject File via DataTransfer and dispatch change event
     const dataTransfer = new DataTransfer();
     dataTransfer.items.add(pdfFile);
-    fileInput.files = dataTransfer.files;
-    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+    if (fileInput) {
+      // Inject File via DataTransfer into <input type="file"> and dispatch change event
+      fileInput.files = dataTransfer.files;
+      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      // Newer WhatsApp Web builds mount <input type="file"> only on Document click.
+      // Close the attach menu if we opened it, then use WhatsApp Web's native Drag & Drop on #main.
+      if (openedAttachMenu) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        await sleep(150);
+      }
+
+      const dropTarget = ns.dom.findChatDropTarget() || document.querySelector('#main');
+      if (!dropTarget) {
+        return {
+          outcome: 'failed',
+          error: 'Could not locate WhatsApp Web document file input or chat drop target.',
+        };
+      }
+
+      const dragInit = { bubbles: true, cancelable: true, dataTransfer };
+      dropTarget.dispatchEvent(new DragEvent('dragenter', dragInit));
+      await sleep(80);
+      dropTarget.dispatchEvent(new DragEvent('dragover', dragInit));
+      await sleep(80);
+      dropTarget.dispatchEvent(new DragEvent('drop', dragInit));
+    }
 
     // 5. Wait for Document Preview Send button to appear (do NOT touch caption!)
     const previewSendBtn = await waitForCondition(() => ns.dom.findPreviewSendButton(), {

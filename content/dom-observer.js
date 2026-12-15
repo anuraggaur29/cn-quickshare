@@ -145,6 +145,21 @@
   }
 
   /**
+   * Locate the active chat drop target (#main) for DragEvent attachment fallback.
+   */
+  function findChatDropTarget() {
+    const main = document.querySelector('#main');
+    if (!main) return null;
+    return (
+      queryFirst(main, [
+        '[data-testid="conversation-panel-messages"]',
+        'div[role="application"]',
+        'div[tabindex="-1"]',
+      ]) || main
+    );
+  }
+
+  /**
    * Locate the Send button inside WhatsApp's Document/Media Preview overlay
    * (never the main chat footer's send button).
    */
@@ -231,6 +246,7 @@
     getActiveChatInfo,
     findAttachButton,
     findDocumentFileInput,
+    findChatDropTarget,
     findPreviewSendButton,
     getOutgoingMessages,
     inspectMessageDeliveryStatus,
