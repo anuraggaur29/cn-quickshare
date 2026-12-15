@@ -12,6 +12,7 @@ export const PACKAGE_IDS = Object.freeze({
   FSD_MERN: 'fsd_mern',
   FSD_SPRINGBOOT: 'fsd_springboot',
   DATA_ANALYTICS: 'data_analytics',
+  GEN_AI: 'gen_ai',
 });
 
 export const RESOURCE_CATEGORIES = Object.freeze({
@@ -19,6 +20,7 @@ export const RESOURCE_CATEGORIES = Object.freeze({
   FSD_MERN: 'FSD MERN',
   FSD_SPRINGBOOT: 'FSD SpringBOOT',
   DATA_ANALYTICS: 'Data Analytics',
+  GEN_AI: 'Gen AI',
   UNASSIGNED: 'Unassigned',
 });
 
@@ -206,6 +208,32 @@ export const RESOURCE_DEFINITIONS = Object.freeze({
       'jbda fee structure',
     ]),
   }),
+  GENAI_BROCHURE: Object.freeze({
+    id: 'GENAI_BROCHURE',
+    label: 'Gen AI brochure',
+    category: RESOURCE_CATEGORIES.GEN_AI,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.GEN_AI]),
+    matchNames: Object.freeze([
+      'gen ai brochure',
+      'genai brochure',
+      'generative ai brochure',
+    ]),
+  }),
+  GENAI_FEES: Object.freeze({
+    id: 'GENAI_FEES',
+    label: 'GenAI Fees',
+    category: RESOURCE_CATEGORIES.GEN_AI,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.GEN_AI]),
+    matchNames: Object.freeze([
+      'genai fees',
+      'gen ai fees',
+      'genai fee',
+      'gen ai fee',
+      'genai fee structure',
+    ]),
+  }),
 });
 
 export const PACKAGE_MANIFESTS = Object.freeze({
@@ -254,12 +282,23 @@ export const PACKAGE_MANIFESTS = Object.freeze({
       'DA_JBDA_FEES',
     ]),
   }),
+  [PACKAGE_IDS.GEN_AI]: Object.freeze({
+    id: PACKAGE_IDS.GEN_AI,
+    name: 'Gen AI',
+    buttonLabel: 'Gen AI',
+    fullTitle: 'Send Gen AI Details',
+    resourceIds: Object.freeze([
+      'GENAI_BROCHURE',
+      'GENAI_FEES',
+    ]),
+  }),
 });
 
 export const ORDERED_PACKAGE_IDS = Object.freeze([
   PACKAGE_IDS.FSD_MERN,
   PACKAGE_IDS.FSD_SPRINGBOOT,
   PACKAGE_IDS.DATA_ANALYTICS,
+  PACKAGE_IDS.GEN_AI,
 ]);
 
 export const ALL_RESOURCE_IDS = Object.freeze(Object.keys(RESOURCE_DEFINITIONS));

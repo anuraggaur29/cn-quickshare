@@ -13,7 +13,7 @@
     try {
       const resp = await chrome.runtime.sendMessage({ type: 'CNQS_GET_READINESS' });
       if (resp?.ok && resp.packages) {
-        ns.composerButtons.setReadiness(resp.packages);
+        ns.composerButtons.setReadiness(resp.packages, resp.customPackages || []);
       }
     } catch {
       // Extension context may be reloading; ignore transient errors

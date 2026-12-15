@@ -18,7 +18,10 @@ import {
 const STORAGE_KEYS = {
   HISTORY: 'cnqs_sending_history',
   SETTINGS: 'cnqs_settings',
+  CUSTOM_PACKAGES: 'cnqs_custom_packages',
 };
+
+let memoryCustomPackages = [];
 
 const MAX_HISTORY_ENTRIES = 100;
 
@@ -71,6 +74,51 @@ export async function clearSendingHistory() {
     await chrome.storage.local.set({ [STORAGE_KEYS.HISTORY]: [] });
   }
   return [];
+}
+
+export async function getCustomPackages() {
+  if (!hasChromeStorage()) return memoryCustomPackages;
+  const res = await chrome.storage.local.get(STORAGE_KEYS.CUSTOM_PACKAGES);
+  return Array.isArray(res[STORAGE_KEYS.CUSTOM_PACKAGES]) ? res[STORAGE_KEYS.CUSTOM_PACKAGES] : [];
+}
+
+export async function saveCustomPackage({ id, name, resourceIds }) {
+  const cleanName = (name || '').trim();
+  if (!cleanName) throw new Error('Package name is required.');
+  if (!Array.isArray(resourceIds) || resourceIds.length === 0) {
+    throw new Error('Select at least one PDF for the custom package.');
+  }
+
+  const list = await getCustomPackages();
+  const pkgId = id || `custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const entry = {
+    id: pkgId,
+    name: cleanName,
+    buttonLabel: cleanName,
+    resourceIds: [...resourceIds],
+    updatedAt: Date.now(),
+  };
+
+  const idx = list.findIndex((p) => p.id === pkgId);
+  const next = idx >= 0 ? list.map((p, i) => (i === idx ? entry : p)) : [...list, entry];
+
+  if (hasChromeStorage()) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.CUSTOM_PACKAGES]: next });
+  } else {
+    memoryCustomPackages = next;
+  }
+  return entry;
+}
+
+export async function deleteCustomPackage(id) {
+  const list = await getCustomPackages();
+  const next = list.filter((p) => p.id !== id);
+  if (hasChromeStorage()) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.CUSTOM_PACKAGES]: next });
+  } else {
+    memoryCustomPackages = next;
+  }
+  return next;
 }
 
 /**
@@ -305,6 +353,7 @@ export async function exportBackup() {
   const records = await getAllPdfRecords();
   const history = await getSendingHistory();
   const settings = await getSettings();
+  const customPackages = await getCustomPackages();
 
   const serializedPdfs = records.map((rec) => ({
     storageKey: rec.storageKey,
@@ -321,6 +370,7 @@ export async function exportBackup() {
     backupVersion: 1,
     exportedAt: new Date().toISOString(),
     packageManifests: PACKAGE_MANIFESTS,
+    customPackages,
     settings,
     history,
     pdfs: serializedPdfs,
@@ -399,6 +449,14 @@ export async function importBackup(payload, { overwriteExisting = false, restore
 
   if (payload.settings && typeof payload.settings === 'object') {
     await saveSettings(payload.settings);
+  }
+
+  if (Array.isArray(payload.customPackages)) {
+    if (hasChromeStorage()) {
+      await chrome.storage.local.set({ [STORAGE_KEYS.CUSTOM_PACKAGES]: payload.customPackages });
+    } else {
+      memoryCustomPackages = payload.customPackages;
+    }
   }
 
   if (restoreHistory && Array.isArray(payload.history) && hasChromeStorage()) {

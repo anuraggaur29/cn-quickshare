@@ -57,11 +57,12 @@
             placeholder="Search by resource name or uploaded filename..."
           />
           <select id="category-filter" class="select-input">
-            <option value="all">All Categories (15)</option>
+            <option value="all">All Categories (17)</option>
             <option value="Shared FSD">Shared FSD (6)</option>
             <option value="FSD MERN">FSD MERN Only (2)</option>
             <option value="FSD SpringBOOT">FSD SpringBOOT Only (2)</option>
             <option value="Data Analytics">Data Analytics (5)</option>
+            <option value="Gen AI">Gen AI (2)</option>
           </select>
         </div>
 
@@ -95,9 +96,22 @@
       <!-- TAB 2: PACKAGE MANAGER -->
       <section id="tab-packages" class="tab-panel">
         <div class="info-banner">
-          Package sequences are permanently fixed and deterministic. Replacing a PDF in the Resource Library updates the file without changing its sequence position.
+          Built-in package sequences are permanently fixed and deterministic. You can also create custom packages with your own PDF order below — they appear automatically as draggable buttons in WhatsApp Web.
         </div>
         <div id="packages-grid" class="packages-grid"></div>
+
+        <div class="panel-card" style="margin-top: 20px;">
+          <h2 class="card-title">Custom Package Builder</h2>
+          <p class="card-desc">Create a custom bundle of PDFs in any exact order you want.</p>
+          <div class="toolbar" style="margin-top: 12px;">
+            <input id="custom-pkg-name" type="text" class="search-input" placeholder="Custom package name (e.g. Gen AI + Fees)" />
+            <select id="custom-pdf-select" class="select-input"></select>
+            <button id="custom-add-pdf-btn" type="button" class="btn btn-secondary">Add PDF to Order</button>
+            <button id="custom-save-btn" type="button" class="btn btn-primary">Save Custom Package</button>
+          </div>
+          <ol id="custom-draft-list" class="package-seq" style="margin-top: 10px;"></ol>
+          <div id="custom-packages-list" class="packages-grid" style="margin-top: 16px;"></div>
+        </div>
       </section>
 
       <!-- TAB 3: SENDING HISTORY -->

@@ -26,6 +26,12 @@
       title: 'Send Data Analytics (DA) Details (5 PDFs)',
       accent: 'da',
     },
+    {
+      id: 'gen_ai',
+      label: 'Gen AI',
+      title: 'Send Gen AI Details (2 PDFs)',
+      accent: 'genai',
+    },
   ];
 
   const PDF_ICON_SVG = `<svg class="cnqs-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -35,6 +41,7 @@
   </svg>`;
 
   let lastReadiness = null;
+  let lastCustomPackages = [];
   let isBusy = false;
   let clickHandler = null;
 
@@ -97,39 +104,8 @@
 
     const btnGroup = document.createElement('div');
     btnGroup.className = 'cnqs-btn-group';
-
-    for (const pkg of PACKAGES) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = `cnqs-pkg-btn cnqs-pkg-${pkg.accent}`;
-      btn.dataset.packageId = pkg.id;
-      btn.draggable = true;
-      btn.title = `Drag & drop ${pkg.label} into the chat to queue PDFs in order`;
-      btn.innerHTML = `${PDF_ICON_SVG}<span class="cnqs-btn-label">${pkg.label}</span><span class="cnqs-btn-count"></span>`;
-      btn.addEventListener('dragstart', (e) => {
-        if (isBusy) {
-          e.preventDefault();
-          return;
-        }
-        e.dataTransfer.setData('application/x-cnqs-package', pkg.id);
-        e.dataTransfer.effectAllowed = 'copy';
-        document.querySelector('#main')?.classList.add('cnqs-drop-target');
-      });
-      btn.addEventListener('dragend', () => {
-        document.querySelector('#main')?.classList.remove('cnqs-drop-target');
-      });
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        ns.progressPanel?.showNotice?.({
-          title: `Drag & Drop ${pkg.label}`,
-          message: `Drag and drop the "${pkg.label}" button into the open chat area to queue all PDFs in order.`,
-          type: 'warn',
-        });
-      });
-      btnGroup.appendChild(btn);
-    }
-
+    btnGroup.id = 'cnqs-btn-group';
+    renderPackageButtonsIntoGroup(btnGroup);
     bar.appendChild(btnGroup);
 
     const introBtn = document.createElement('button');
@@ -184,14 +160,87 @@
     return true;
   }
 
+  function createPackageButtonElement(pkg) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cnqs-pkg-btn cnqs-pkg-${pkg.accent || 'custom'}`;
+    btn.dataset.packageId = pkg.id;
+    btn.draggable = true;
+    btn.title = `Drag & drop ${pkg.label} into the chat to queue PDFs in order`;
+    const labelSpan = document.createElement('span');
+    labelSpan.className = 'cnqs-btn-label';
+    labelSpan.textContent = pkg.label;
+    const countSpan = document.createElement('span');
+    countSpan.className = 'cnqs-btn-count';
+    btn.innerHTML = PDF_ICON_SVG;
+    btn.appendChild(labelSpan);
+    btn.appendChild(countSpan);
+
+    btn.addEventListener('dragstart', (e) => {
+      if (isBusy) {
+        e.preventDefault();
+        return;
+      }
+      e.dataTransfer.setData('application/x-cnqs-package', pkg.id);
+      e.dataTransfer.effectAllowed = 'copy';
+      document.querySelector('#main')?.classList.add('cnqs-drop-target');
+    });
+    btn.addEventListener('dragend', () => {
+      document.querySelector('#main')?.classList.remove('cnqs-drop-target');
+    });
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      ns.progressPanel?.showNotice?.({
+        title: `Drag & Drop ${pkg.label}`,
+        message: `Drag and drop the "${pkg.label}" button into the open chat area to queue all PDFs in order.`,
+        type: 'warn',
+      });
+    });
+    return btn;
+  }
+
+  function renderPackageButtonsIntoGroup(btnGroup) {
+    if (!btnGroup) return;
+    btnGroup.innerHTML = '';
+    for (const pkg of PACKAGES) {
+      btnGroup.appendChild(createPackageButtonElement(pkg));
+    }
+    for (const cpkg of lastCustomPackages) {
+      btnGroup.appendChild(
+        createPackageButtonElement({
+          id: cpkg.id,
+          label: cpkg.buttonLabel || cpkg.name,
+          accent: 'custom',
+        })
+      );
+    }
+  }
+
   function updateButtonStates() {
     const bar = document.getElementById(BAR_ID);
     if (!bar) return;
 
+    const btnGroup = bar.querySelector('#cnqs-btn-group');
+    const expectedIds = [
+      ...PACKAGES.map((p) => p.id),
+      ...lastCustomPackages.map((c) => c.id),
+    ];
+    const currentIds = Array.from(bar.querySelectorAll('.cnqs-pkg-btn')).map(
+      (b) => b.dataset.packageId
+    );
+    if (
+      expectedIds.length !== currentIds.length ||
+      expectedIds.some((id, idx) => id !== currentIds[idx])
+    ) {
+      renderPackageButtonsIntoGroup(btnGroup);
+    }
+
+    const customMap = new Map(lastCustomPackages.map((c) => [c.id, c]));
     const buttons = bar.querySelectorAll('.cnqs-pkg-btn');
     for (const btn of buttons) {
       const pkgId = btn.dataset.packageId;
-      const pkgInfo = lastReadiness?.[pkgId];
+      const pkgInfo = lastReadiness?.[pkgId] || customMap.get(pkgId);
       const countEl = btn.querySelector('.cnqs-btn-count');
 
       btn.disabled = isBusy;
@@ -201,11 +250,11 @@
         if (pkgInfo.ready) {
           countEl.textContent = `${pkgInfo.total}`;
           btn.classList.remove('cnqs-pkg-incomplete');
-          btn.title = `Send ${pkgInfo.name} Details (${pkgInfo.total} PDFs ready)`;
+          btn.title = `Drag & drop ${pkgInfo.name} (${pkgInfo.total} PDFs ready)`;
         } else {
           countEl.textContent = `${pkgInfo.readyCount}/${pkgInfo.total}`;
           btn.classList.add('cnqs-pkg-incomplete');
-          btn.title = `${pkgInfo.name}: ${pkgInfo.readyCount}/${pkgInfo.total} PDFs uploaded. Click to view missing files.`;
+          btn.title = `${pkgInfo.name}: ${pkgInfo.readyCount}/${pkgInfo.total} PDFs uploaded.`;
         }
       } else {
         countEl.textContent = '';
@@ -213,8 +262,9 @@
     }
   }
 
-  function setReadiness(packagesReadiness) {
+  function setReadiness(packagesReadiness, customPackages = []) {
     lastReadiness = packagesReadiness;
+    lastCustomPackages = Array.isArray(customPackages) ? customPackages : [];
     updateButtonStates();
   }
 

@@ -65,9 +65,12 @@ const { getOrderedSequence } = await import('../core/sequence-engine.js');
 const { validatePackageForSend } = await import('../core/package-validator.js');
 const {
   analyzeBulkUpload,
+  deleteCustomPackage,
   exportBackup,
+  getCustomPackages,
   getLibrarySnapshot,
   importBackup,
+  saveCustomPackage,
   uploadForResourceSlot,
   validateBackupPayload,
 } = await import('../core/resource-manager.js');
@@ -79,10 +82,11 @@ const {
 } = await import('../core/sending-session.js');
 
 test('Package manifests have exact counts, unique resources, and separate DA Terms', () => {
-  assert.equal(ALL_RESOURCE_IDS.length, 15);
+  assert.equal(ALL_RESOURCE_IDS.length, 17);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_MERN].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_SPRINGBOOT].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.DATA_ANALYTICS].resourceIds.length, 5);
+  assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.GEN_AI].resourceIds.length, 2);
 
   const mernSeq = getOrderedSequence(PACKAGE_IDS.FSD_MERN).map((x) => x.resourceId);
   assert.deepEqual(mernSeq, [
@@ -119,6 +123,9 @@ test('Package manifests have exact counts, unique resources, and separate DA Ter
 
   assert.ok(!daSeq.includes('SHARED_FSD_TERMS'));
   assert.ok(daSeq.includes('DA_TERMS'));
+
+  const genAiSeq = getOrderedSequence(PACKAGE_IDS.GEN_AI).map((x) => x.resourceId);
+  assert.deepEqual(genAiSeq, ['GENAI_BROCHURE', 'GENAI_FEES']);
 });
 
 test('Filename matching handles case, extra spaces, and distinguishes FSD vs DA Terms', () => {
@@ -149,15 +156,16 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   }
 
   const meta = await getAllPdfMetadata();
-  assert.equal(meta.length, 15);
+  assert.equal(meta.length, 17);
 
   const snapshot = await getLibrarySnapshot();
-  assert.equal(snapshot.filledSlots, 15);
-  assert.equal(snapshot.totalSlots, 15);
+  assert.equal(snapshot.filledSlots, 17);
+  assert.equal(snapshot.totalSlots, 17);
 
   const mernVal = await validatePackageForSend(PACKAGE_IDS.FSD_MERN);
   const sbVal = await validatePackageForSend(PACKAGE_IDS.FSD_SPRINGBOOT);
   const daVal = await validatePackageForSend(PACKAGE_IDS.DATA_ANALYTICS);
+  const genAiVal = await validatePackageForSend(PACKAGE_IDS.GEN_AI);
 
   assert.equal(mernVal.valid, true);
   assert.equal(mernVal.resolvedItems.length, 8);
@@ -165,6 +173,8 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   assert.equal(sbVal.resolvedItems.length, 8);
   assert.equal(daVal.valid, true);
   assert.equal(daVal.resolvedItems.length, 5);
+  assert.equal(genAiVal.valid, true);
+  assert.equal(genAiVal.resolvedItems.length, 2);
 });
 
 test('Missing file detection stops validation before sending', async () => {
@@ -247,4 +257,26 @@ test('SendingSession tracks unconfirmed items and active state', () => {
   assert.equal(session.getSummary().completed, 1);
   session.state = SESSION_STATES.COMPLETED;
   assert.equal(isActiveSessionState(session.state), false);
+});
+
+test('Custom packages preserve user-defined order and validate cleanly', async () => {
+  await clearAllPdfs();
+  await uploadForResourceSlot('GENAI_FEES', makeFakePdfFile('GenAI Fees.pdf'));
+  await uploadForResourceSlot('GENAI_BROCHURE', makeFakePdfFile('Gen AI brochure.pdf'));
+
+  const created = await saveCustomPackage({
+    name: 'Fees First Custom',
+    resourceIds: ['GENAI_FEES', 'GENAI_BROCHURE'],
+  });
+  assert.equal((await getCustomPackages()).length, 1);
+
+  const val = await validatePackageForSend(created.id);
+  assert.equal(val.valid, true);
+  assert.deepEqual(
+    val.resolvedItems.map((i) => i.resourceId),
+    ['GENAI_FEES', 'GENAI_BROCHURE']
+  );
+
+  await deleteCustomPackage(created.id);
+  assert.equal((await getCustomPackages()).length, 0);
 });

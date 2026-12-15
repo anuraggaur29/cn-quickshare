@@ -3,6 +3,7 @@ import { ORDERED_PACKAGE_IDS, PACKAGE_MANIFESTS } from '../core/package-config.j
 import { validatePackageForSend } from '../core/package-validator.js';
 import {
   appendSendingHistory,
+  getCustomPackages,
   getLibrarySnapshot,
   getSendingHistory,
   getSettings,
@@ -18,7 +19,10 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 async function getPackagesReadiness() {
   const snapshot = await getLibrarySnapshot();
-  const presentSet = new Set(snapshot.slots.filter((s) => s.present).map((s) => s.id));
+  const presentSet = new Set([
+    ...snapshot.slots.filter((s) => s.present).map((s) => s.id),
+    ...snapshot.unassigned.map((u) => u.storageKey),
+  ]);
 
   const packages = {};
   for (const pkgId of ORDERED_PACKAGE_IDS) {
@@ -34,7 +38,23 @@ async function getPackagesReadiness() {
       ready: missingIds.length === 0,
     };
   }
-  return { packages, snapshot };
+
+  const customList = await getCustomPackages();
+  const customPackages = customList.map((pkg) => {
+    const missingIds = pkg.resourceIds.filter((rid) => !presentSet.has(rid));
+    return {
+      id: pkg.id,
+      name: pkg.name,
+      buttonLabel: pkg.buttonLabel || pkg.name,
+      total: pkg.resourceIds.length,
+      readyCount: pkg.resourceIds.length - missingIds.length,
+      missingIds,
+      ready: missingIds.length === 0,
+      isCustom: true,
+    };
+  });
+
+  return { packages, customPackages, snapshot };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

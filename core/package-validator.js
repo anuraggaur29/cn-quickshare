@@ -1,12 +1,17 @@
 import { PACKAGE_MANIFESTS, RESOURCE_DEFINITIONS } from './package-config.js';
 import { getPdfRecord, validatePdfBytes } from './database.js';
+import { getCustomPackages } from './resource-manager.js';
 
 /**
- * Validate a package before sending begins.
+ * Validate a built-in or custom package before sending begins.
  * Stops before sending the first PDF if any resource is missing, empty, or invalid.
  */
 export async function validatePackageForSend(packageId) {
-  const manifest = PACKAGE_MANIFESTS[packageId];
+  let manifest = PACKAGE_MANIFESTS[packageId];
+  if (!manifest) {
+    const customList = await getCustomPackages();
+    manifest = customList.find((p) => p.id === packageId) || null;
+  }
   if (!manifest) {
     return {
       valid: false,
@@ -24,10 +29,7 @@ export async function validatePackageForSend(packageId) {
   for (let i = 0; i < manifest.resourceIds.length; i++) {
     const resourceId = manifest.resourceIds[i];
     const def = RESOURCE_DEFINITIONS[resourceId];
-    if (!def) {
-      missing.push({ resourceId, label: resourceId, index: i });
-      continue;
-    }
+    const label = def?.label || resourceId;
 
     let record;
     try {
@@ -35,7 +37,7 @@ export async function validatePackageForSend(packageId) {
     } catch (err) {
       invalid.push({
         resourceId,
-        label: def.label,
+        label,
         index: i,
         reason: err.message || 'IndexedDB read failure',
       });
@@ -43,7 +45,7 @@ export async function validatePackageForSend(packageId) {
     }
 
     if (!record) {
-      missing.push({ resourceId, label: def.label, index: i });
+      missing.push({ resourceId, label, index: i });
       continue;
     }
 
@@ -51,7 +53,7 @@ export async function validatePackageForSend(packageId) {
     if (!pdfCheck.valid) {
       invalid.push({
         resourceId,
-        label: def.label,
+        label: def?.label || record.filename || label,
         filename: record.filename,
         index: i,
         reason: pdfCheck.reason,
@@ -63,10 +65,10 @@ export async function validatePackageForSend(packageId) {
       index: i,
       order: i + 1,
       resourceId,
-      label: def.label,
+      label: def?.label || record.filename,
       filename: record.filename,
       size: record.size,
-      shared: def.shared,
+      shared: Boolean(def?.shared),
     });
   }
 

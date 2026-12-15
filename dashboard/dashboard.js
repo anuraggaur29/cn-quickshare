@@ -8,11 +8,14 @@ import {
   analyzeBulkUpload,
   assignPdfToSlot,
   clearSendingHistory,
+  deleteCustomPackage,
   exportBackup,
+  getCustomPackages,
   getLibrarySnapshot,
   getSendingHistory,
   getSettings,
   importBackup,
+  saveCustomPackage,
   saveSettings,
   uploadForResourceSlot,
   uploadUnassignedPdf,
@@ -22,6 +25,7 @@ import { getAllPackageSummaries } from '../core/sequence-engine.js';
 
 let currentSnapshot = null;
 let pendingSlotTargetId = null;
+let customDraftIds = [];
 
 function escapeHtml(str) {
   const div = document.createElement('div');
@@ -46,6 +50,8 @@ function categoryBadgeClass(category) {
       return 'badge-sb';
     case 'Data Analytics':
       return 'badge-da';
+    case 'Gen AI':
+      return 'badge-shared';
     default:
       return '';
   }
@@ -66,7 +72,7 @@ async function refreshAll() {
   renderStats();
   renderResourceTable();
   renderUnassigned();
-  renderPackageManager();
+  await renderPackageManager();
   await renderHistory();
   await renderSettings();
 }
@@ -196,9 +202,10 @@ function renderUnassigned() {
   });
 }
 
-function renderPackageManager() {
+async function renderPackageManager() {
   const grid = document.getElementById('packages-grid');
   const slotMap = new Map(currentSnapshot.slots.map((s) => [s.id, s]));
+  const unassignedMap = new Map(currentSnapshot.unassigned.map((u) => [u.storageKey, u]));
   const summaries = getAllPackageSummaries();
 
   grid.innerHTML = summaries
@@ -234,6 +241,115 @@ function renderPackageManager() {
       `;
     })
     .join('');
+
+  // Populate custom PDF selector with all available slots + unassigned PDFs
+  const pdfSelect = document.getElementById('custom-pdf-select');
+  if (pdfSelect) {
+    const slotOpts = currentSnapshot.slots.map(
+      (s) =>
+        `<option value="${s.id}">${escapeHtml(s.label)}${s.present ? '' : ' (Missing)'}</option>`
+    );
+    const unassignedOpts = currentSnapshot.unassigned.map(
+      (u) => `<option value="${u.storageKey}">[Unassigned] ${escapeHtml(u.filename)}</option>`
+    );
+    pdfSelect.innerHTML = [...slotOpts, ...unassignedOpts].join('');
+  }
+
+  renderCustomDraftList(slotMap, unassignedMap);
+
+  // Render saved custom packages
+  const customList = await getCustomPackages();
+  const customContainer = document.getElementById('custom-packages-list');
+  if (customContainer) {
+    customContainer.innerHTML = customList
+      .map((cpkg) => {
+        const rows = cpkg.resourceIds
+          .map((rid, idx) => {
+            const label = slotMap.get(rid)?.label || unassignedMap.get(rid)?.filename || rid;
+            const present = Boolean(slotMap.get(rid)?.present || unassignedMap.has(rid));
+            return `
+              <li>
+                <span><strong>${idx + 1}.</strong> ${escapeHtml(label)}</span>
+                <span class="badge ${present ? 'badge-ok' : 'badge-missing'}">${present ? 'Ready' : 'Missing'}</span>
+              </li>
+            `;
+          })
+          .join('');
+        return `
+          <div class="package-card">
+            <div class="package-card-header">
+              <div>
+                <h3 class="card-title">${escapeHtml(cpkg.name)}</h3>
+                <span class="card-desc">${cpkg.resourceIds.length} PDFs (Custom Order)</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-danger" data-delete-custom="${cpkg.id}">Delete</button>
+            </div>
+            <ol class="package-seq">${rows}</ol>
+          </div>
+        `;
+      })
+      .join('');
+
+    customContainer.querySelectorAll('[data-delete-custom]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await deleteCustomPackage(btn.dataset.deleteCustom);
+        await renderPackageManager();
+      });
+    });
+  }
+}
+
+function renderCustomDraftList(slotMap, unassignedMap) {
+  const listEl = document.getElementById('custom-draft-list');
+  if (!listEl) return;
+  if (customDraftIds.length === 0) {
+    listEl.innerHTML = '<li style="color:#64748b;">No PDFs added yet. Pick a PDF above and click "Add PDF to Order".</li>';
+    return;
+  }
+
+  listEl.innerHTML = customDraftIds
+    .map((rid, idx) => {
+      const label = slotMap.get(rid)?.label || unassignedMap.get(rid)?.filename || rid;
+      return `
+        <li>
+          <span><strong>${idx + 1}.</strong> ${escapeHtml(label)}</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-sm btn-secondary" data-draft-up="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-draft-down="${idx}" ${idx === customDraftIds.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="btn btn-sm btn-danger" data-draft-del="${idx}">×</button>
+          </div>
+        </li>
+      `;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-draft-up]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.draftUp);
+      if (i > 0) {
+        [customDraftIds[i - 1], customDraftIds[i]] = [customDraftIds[i], customDraftIds[i - 1]];
+        renderCustomDraftList(slotMap, unassignedMap);
+      }
+    });
+  });
+
+  listEl.querySelectorAll('[data-draft-down]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.draftDown);
+      if (i < customDraftIds.length - 1) {
+        [customDraftIds[i], customDraftIds[i + 1]] = [customDraftIds[i + 1], customDraftIds[i]];
+        renderCustomDraftList(slotMap, unassignedMap);
+      }
+    });
+  });
+
+  listEl.querySelectorAll('[data-draft-del]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const i = Number(btn.dataset.draftDel);
+      customDraftIds.splice(i, 1);
+      renderCustomDraftList(slotMap, unassignedMap);
+    });
+  });
 }
 
 async function renderHistory() {
@@ -490,6 +606,30 @@ document.getElementById('save-settings-btn').addEventListener('click', async () 
   const statusEl = document.getElementById('settings-status');
   statusEl.textContent = 'Settings saved.';
   statusEl.classList.remove('hidden');
+});
+
+document.getElementById('custom-add-pdf-btn')?.addEventListener('click', () => {
+  const sel = document.getElementById('custom-pdf-select');
+  if (!sel?.value) return;
+  customDraftIds.push(sel.value);
+  const slotMap = new Map(currentSnapshot.slots.map((s) => [s.id, s]));
+  const unassignedMap = new Map(currentSnapshot.unassigned.map((u) => [u.storageKey, u]));
+  renderCustomDraftList(slotMap, unassignedMap);
+});
+
+document.getElementById('custom-save-btn')?.addEventListener('click', async () => {
+  const nameInput = document.getElementById('custom-pkg-name');
+  try {
+    await saveCustomPackage({
+      name: nameInput.value,
+      resourceIds: customDraftIds,
+    });
+    nameInput.value = '';
+    customDraftIds = [];
+    await renderPackageManager();
+  } catch (err) {
+    alert(err.message);
+  }
 });
 
 refreshAll().catch((err) => {
