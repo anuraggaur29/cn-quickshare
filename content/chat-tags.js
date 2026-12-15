@@ -1,15 +1,12 @@
 /**
- * Injects compact Prospect / Callback tag pills right after the learner's name
- * or phone number in WhatsApp Web's chat header (#main header).
+ * Displays a single selected tag ("Prospect" or "Callback") after the learner's
+ * name/phone in #main header, or a minimal "+" trigger when blank.
  */
 (function () {
   const ns = (window.CNQuickShare = window.CNQuickShare || {});
 
   const TAGS_ID = 'cnqs-header-tags';
-  const TAG_OPTIONS = [
-    { id: 'Prospect', label: 'Prospect', cls: 'prospect' },
-    { id: 'Callback', label: 'Callback', cls: 'callback' },
-  ];
+  const MENU_ID = 'cnqs-tag-menu';
 
   let tagsCache = {};
   let loadedOnce = false;
@@ -33,31 +30,75 @@
     }
   }
 
-  async function toggleTag(chatKey, tagId) {
+  async function setTag(chatKey, tagId) {
     if (!chatKey) return;
-    const current = tagsCache[chatKey] || null;
-    const nextTag = current === tagId ? null : tagId;
-    if (nextTag) {
-      tagsCache[chatKey] = nextTag;
+    if (tagId) {
+      tagsCache[chatKey] = tagId;
     } else {
       delete tagsCache[chatKey];
     }
-    updateTagPills(chatKey);
+    closeMenu();
+    renderTagDisplay(chatKey);
 
     try {
       if (!chrome.runtime?.id) return;
       const resp = await chrome.runtime.sendMessage({
         type: 'CNQS_SET_CHAT_TAG',
         chatKey,
-        tag: nextTag,
+        tag: tagId || null,
       });
       if (resp?.ok && resp.tags) {
         tagsCache = resp.tags;
-        updateTagPills(chatKey);
+        renderTagDisplay(chatKey);
       }
     } catch {
       // Ignore transient errors
     }
+  }
+
+  function closeMenu() {
+    document.getElementById(MENU_ID)?.remove();
+  }
+
+  function openMenu(anchorEl, chatKey) {
+    closeMenu();
+    const menu = document.createElement('div');
+    menu.id = MENU_ID;
+    menu.className = 'cnqs-tag-menu';
+
+    const activeTag = chatKey ? tagsCache[chatKey] || null : null;
+    const options = [
+      { id: 'Prospect', label: 'Prospect', cls: 'prospect' },
+      { id: 'Callback', label: 'Callback', cls: 'callback' },
+      { id: null, label: 'Clear (Blank)', cls: 'clear' },
+    ];
+
+    for (const opt of options) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `cnqs-tag-menu-item cnqs-tag-menu-${opt.cls}${activeTag === opt.id ? ' is-selected' : ''}`;
+      item.textContent = opt.label;
+      item.addEventListener('mousedown', (e) => e.stopPropagation());
+      item.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setTag(chatKey, opt.id);
+      });
+      menu.appendChild(item);
+    }
+
+    const rect = anchorEl.getBoundingClientRect();
+    menu.style.left = `${rect.left}px`;
+    menu.style.top = `${rect.bottom + 4}px`;
+    document.body.appendChild(menu);
+
+    const onOutsideClick = (ev) => {
+      if (!menu.contains(ev.target) && ev.target !== anchorEl) {
+        closeMenu();
+        document.removeEventListener('click', onOutsideClick, true);
+      }
+    };
+    setTimeout(() => document.addEventListener('click', onOutsideClick, true), 0);
   }
 
   function findHeaderTitleContainer(header) {
@@ -70,15 +111,28 @@
     return titleEl.closest('div[role="button"]') || titleEl.parentElement;
   }
 
-  function updateTagPills(chatKey) {
+  function renderTagDisplay(chatKey) {
     const container = document.getElementById(TAGS_ID);
     if (!container) return;
-    const activeTag = chatKey ? tagsCache[chatKey] || null : null;
     container.dataset.chatKey = chatKey || '';
 
-    for (const btn of container.querySelectorAll('.cnqs-tag-pill')) {
-      const tagId = btn.dataset.tagId;
-      btn.classList.toggle('is-active', activeTag === tagId);
+    const activeTag = chatKey ? tagsCache[chatKey] || null : null;
+    const btn = container.querySelector('.cnqs-tag-trigger');
+    if (!btn) return;
+
+    btn.classList.remove('cnqs-tag-prospect', 'cnqs-tag-callback', 'is-active', 'is-blank');
+    if (activeTag === 'Prospect') {
+      btn.textContent = 'Prospect';
+      btn.title = 'Tagged as Prospect — click to change or clear';
+      btn.classList.add('cnqs-tag-prospect', 'is-active');
+    } else if (activeTag === 'Callback') {
+      btn.textContent = 'Callback';
+      btn.title = 'Tagged as Callback — click to change or clear';
+      btn.classList.add('cnqs-tag-callback', 'is-active');
+    } else {
+      btn.textContent = '+';
+      btn.title = 'Mark as Prospect or Callback';
+      btn.classList.add('is-blank');
     }
   }
 
@@ -89,6 +143,7 @@
 
     if (!header || !chatKey) {
       document.getElementById(TAGS_ID)?.remove();
+      closeMenu();
       return;
     }
 
@@ -106,31 +161,28 @@
       container.id = TAGS_ID;
       container.className = 'cnqs-header-tags';
 
-      for (const opt of TAG_OPTIONS) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `cnqs-tag-pill cnqs-tag-${opt.cls}`;
-        btn.dataset.tagId = opt.id;
-        btn.textContent = opt.label;
-        btn.title = `Toggle "${opt.label}" tag for this chat`;
-
-        // Prevent clicking tag pills from opening WhatsApp's Contact Info drawer
-        btn.addEventListener('mousedown', (e) => e.stopPropagation());
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const currentKey = container.dataset.chatKey;
-          toggleTag(currentKey, opt.id);
-        });
-        container.appendChild(btn);
-      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cnqs-tag-pill cnqs-tag-trigger is-blank';
+      btn.addEventListener('mousedown', (e) => e.stopPropagation());
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const currentKey = container.dataset.chatKey;
+        if (document.getElementById(MENU_ID)) {
+          closeMenu();
+        } else {
+          openMenu(btn, currentKey);
+        }
+      });
+      container.appendChild(btn);
     }
 
     if (container.parentElement !== titleAnchor.parentElement) {
       titleAnchor.insertAdjacentElement('afterend', container);
     }
 
-    updateTagPills(chatKey);
+    renderTagDisplay(chatKey);
   }
 
   ns.chatTags = {
