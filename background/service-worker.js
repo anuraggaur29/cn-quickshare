@@ -3,10 +3,12 @@ import { ORDERED_PACKAGE_IDS, PACKAGE_MANIFESTS } from '../core/package-config.j
 import { validatePackageForSend } from '../core/package-validator.js';
 import {
   appendSendingHistory,
+  getChatTags,
   getCustomPackages,
   getLibrarySnapshot,
   getSendingHistory,
   getSettings,
+  setChatTag,
 } from '../core/resource-manager.js';
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -126,6 +128,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       case 'CNQS_OPEN_DASHBOARD': {
         await chrome.runtime.openOptionsPage();
         return { ok: true };
+      }
+
+      case 'CNQS_GET_CHAT_TAGS': {
+        const tags = await getChatTags();
+        return { ok: true, tags };
+      }
+
+      case 'CNQS_SET_CHAT_TAG': {
+        const tags = await setChatTag(message.chatKey, message.tag || null);
+        return { ok: true, tags };
       }
 
       default:

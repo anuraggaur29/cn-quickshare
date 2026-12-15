@@ -19,9 +19,11 @@ const STORAGE_KEYS = {
   HISTORY: 'cnqs_sending_history',
   SETTINGS: 'cnqs_settings',
   CUSTOM_PACKAGES: 'cnqs_custom_packages',
+  CHAT_TAGS: 'cnqs_chat_tags',
 };
 
 let memoryCustomPackages = [];
+let memoryChatTags = {};
 
 const MAX_HISTORY_ENTRIES = 100;
 
@@ -117,6 +119,31 @@ export async function deleteCustomPackage(id) {
     await chrome.storage.local.set({ [STORAGE_KEYS.CUSTOM_PACKAGES]: next });
   } else {
     memoryCustomPackages = next;
+  }
+  return next;
+}
+
+export async function getChatTags() {
+  if (!hasChromeStorage()) return memoryChatTags;
+  const res = await chrome.storage.local.get(STORAGE_KEYS.CHAT_TAGS);
+  return res[STORAGE_KEYS.CHAT_TAGS] && typeof res[STORAGE_KEYS.CHAT_TAGS] === 'object'
+    ? res[STORAGE_KEYS.CHAT_TAGS]
+    : {};
+}
+
+export async function setChatTag(chatKey, tag) {
+  if (!chatKey) return {};
+  const tags = await getChatTags();
+  const next = { ...tags };
+  if (!tag) {
+    delete next[chatKey];
+  } else {
+    next[chatKey] = tag;
+  }
+  if (hasChromeStorage()) {
+    await chrome.storage.local.set({ [STORAGE_KEYS.CHAT_TAGS]: next });
+  } else {
+    memoryChatTags = next;
   }
   return next;
 }

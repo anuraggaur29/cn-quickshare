@@ -21,6 +21,7 @@
   }
 
   function handleDomTick() {
+    ns.chatTags?.ensureMounted?.();
     const mounted = ns.composerButtons.ensureMounted();
     if (!mounted) {
       if (lastChatKey !== null) {

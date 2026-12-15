@@ -48,6 +48,7 @@
       ],
       "js": [
         "content/dom-observer.js",
+        "content/chat-tags.js",
         "content/composer-buttons.js",
         "content/progress-panel.js",
         "content/sending-engine.js",
