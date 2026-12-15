@@ -37,6 +37,16 @@
         "https://web.whatsapp.com/*"
       ],
       "js": [
+        "content/page-bridge.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
         "content/dom-observer.js",
         "content/composer-buttons.js",
         "content/progress-panel.js",

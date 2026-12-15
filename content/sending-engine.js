@@ -11,14 +11,36 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function base64ToUint8Array(base64) {
-    const binary = atob(base64);
-    const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) {
-      bytes[i] = binary.charCodeAt(i);
-    }
-    return bytes;
+  function attachViaPageBridge({ filename, mimeType, dataBase64 }, timeoutMs = 6000) {
+    return new Promise((resolve) => {
+      const requestId = `cnqs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      let timer = null;
+
+      const onMessage = (event) => {
+        if (event.source !== window) return;
+        const msg = event.data;
+        if (!msg || msg.source !== 'CNQS_MAIN' || msg.requestId !== requestId) return;
+        window.removeEventListener('message', onMessage);
+        if (timer) clearTimeout(timer);
+        resolve(msg);
+      };
+
+      window.addEventListener('message', onMessage);
+      timer = setTimeout(() => {
+        window.removeEventListener('message', onMessage);
+        resolve({ ok: false, error: 'Timed out waiting for WhatsApp Web page bridge.' });
+      }, timeoutMs);
+
+      window.postMessage(
+        {
+          source: 'CNQS_ISOLATED',
+          type: 'ATTACH_PDF',
+          requestId,
+          payload: { filename, mimeType, dataBase64 },
+        },
+        window.location.origin
+      );
+    });
   }
 
   async function waitForCondition(predicate, { timeoutMs = 10000, intervalMs = 150, abortCheck } = {}) {
@@ -141,60 +163,23 @@
     const abortAfterRead = abortCheck();
     if (abortAfterRead) return { outcome: 'failed', error: abortAfterRead };
 
-    const bytes = base64ToUint8Array(fileResp.dataBase64);
-    const pdfFile = new File([bytes], fileResp.filename, { type: 'application/pdf' });
-
     // 2. Snapshot outgoing messages BEFORE attaching/sending
     const beforeMsgs = ns.dom.getOutgoingMessages();
     const beforeCount = beforeMsgs.length;
     const beforeLastEl = beforeCount > 0 ? beforeMsgs[beforeCount - 1] : null;
 
-    // 3. Attach PDF via <input type="file"> if mounted, otherwise via native Drag & Drop onto #main
-    let fileInput = ns.dom.findDocumentFileInput();
-    let openedAttachMenu = false;
+    // 3. Attach PDF in WhatsApp Web's MAIN world (handles dynamic <input type="file"> & native drop)
+    const attachResult = await attachViaPageBridge({
+      filename: fileResp.filename,
+      mimeType: fileResp.mimeType || 'application/pdf',
+      dataBase64: fileResp.dataBase64,
+    });
 
-    if (!fileInput) {
-      const attachBtn = ns.dom.findAttachButton();
-      if (attachBtn) {
-        attachBtn.click();
-        openedAttachMenu = true;
-        fileInput = await waitForCondition(() => ns.dom.findDocumentFileInput(), {
-          timeoutMs: 1200,
-          intervalMs: 100,
-          abortCheck,
-        });
-      }
-    }
-
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(pdfFile);
-
-    if (fileInput) {
-      // Inject File via DataTransfer into <input type="file"> and dispatch change event
-      fileInput.files = dataTransfer.files;
-      fileInput.dispatchEvent(new Event('change', { bubbles: true }));
-    } else {
-      // Newer WhatsApp Web builds mount <input type="file"> only on Document click.
-      // Close the attach menu if we opened it, then use WhatsApp Web's native Drag & Drop on #main.
-      if (openedAttachMenu) {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
-        await sleep(150);
-      }
-
-      const dropTarget = ns.dom.findChatDropTarget() || document.querySelector('#main');
-      if (!dropTarget) {
-        return {
-          outcome: 'failed',
-          error: 'Could not locate WhatsApp Web document file input or chat drop target.',
-        };
-      }
-
-      const dragInit = { bubbles: true, cancelable: true, dataTransfer };
-      dropTarget.dispatchEvent(new DragEvent('dragenter', dragInit));
-      await sleep(80);
-      dropTarget.dispatchEvent(new DragEvent('dragover', dragInit));
-      await sleep(80);
-      dropTarget.dispatchEvent(new DragEvent('drop', dragInit));
+    if (!attachResult?.ok) {
+      return {
+        outcome: 'failed',
+        error: attachResult?.error || `Could not attach "${fileResp.filename}" in WhatsApp Web.`,
+      };
     }
 
     // 5. Wait for Document Preview Send button to appear (do NOT touch caption!)
