@@ -361,6 +361,24 @@
     return { ok: false, error: 'Clicked Send, but WhatsApp preview did not close.' };
   }
 
+  function pasteTextIntoComposer({ text }) {
+    const composer = document.querySelector('#main footer div[contenteditable="true"]');
+    if (!composer) {
+      return { ok: false, error: 'WhatsApp chat composer not found.' };
+    }
+    composer.focus();
+    const dt = new DataTransfer();
+    dt.setData('text/plain', text);
+    composer.dispatchEvent(
+      new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: dt,
+      })
+    );
+    return { ok: true };
+  }
+
   window.addEventListener('message', async (event) => {
     if (event.source !== window) return;
     const msg = event.data;
@@ -374,6 +392,8 @@
         result = await addPdfToOpenPreview(msg.payload);
       } else if (msg.type === 'CLICK_PREVIEW_SEND') {
         result = await clickPreviewSend();
+      } else if (msg.type === 'PASTE_TEXT') {
+        result = pasteTextIntoComposer(msg.payload);
       } else {
         return;
       }

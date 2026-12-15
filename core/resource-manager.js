@@ -28,9 +28,14 @@ function hasChromeStorage() {
 
 export async function getSettings() {
   const defaults = {
-    stepDelayMs: 750,
+    stepDelayMs: 650,
     confirmTimeoutMs: 15000,
     showFloatingButtons: true,
+    counselorName: 'Anurag',
+    counselorRole: 'Senior Program Consultant',
+    learnerNameMode: 'first',
+    introTemplate:
+      'Hi {{learner_name}}\n{{my_name}} this side from Coding Ninjas\n{{role}}\nSharing the program details below:',
   };
   if (!hasChromeStorage()) return defaults;
   const res = await chrome.storage.local.get(STORAGE_KEYS.SETTINGS);

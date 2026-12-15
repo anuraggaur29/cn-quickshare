@@ -145,13 +145,32 @@
           </div>
 
           <div class="panel-card">
-            <h2 class="card-title">Sending Engine Settings</h2>
+            <h2 class="card-title">Intro Message &amp; Engine Settings</h2>
             <p class="card-desc">
-              Fine-tune timing for WhatsApp Web sequential document uploads.
+              Customize your one-click <strong>Intro Msg</strong> template (auto-fills learner name from the active chat) and drag-and-drop timing.
             </p>
             <div class="form-grid">
               <label class="form-field">
-                <span>Delay between consecutive PDFs (ms)</span>
+                <span>My Name (<code>{{my_name}}</code>)</span>
+                <input id="setting-counselor-name" type="text" placeholder="e.g. Anurag" />
+              </label>
+              <label class="form-field">
+                <span>Role / Title (<code>{{role}}</code>)</span>
+                <input id="setting-counselor-role" type="text" placeholder="Senior Program Consultant" />
+              </label>
+              <label class="form-field">
+                <span>Learner Name Format (<code>{{learner_name}}</code>)</span>
+                <select id="setting-learner-mode" class="select-input">
+                  <option value="first">First Name only (e.g. Anurag)</option>
+                  <option value="full">Full Chat Name (e.g. Anurag Shakalya)</option>
+                </select>
+              </label>
+              <label class="form-field">
+                <span>Intro Message Template</span>
+                <textarea id="setting-intro-template" rows="4" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:6px;font-family:inherit;font-size:13px;"></textarea>
+              </label>
+              <label class="form-field">
+                <span>Delay between queued PDFs (ms)</span>
                 <input id="setting-delay" type="number" min="300" max="5000" step="50" />
               </label>
               <label class="form-field">

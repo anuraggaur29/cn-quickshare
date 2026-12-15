@@ -123,6 +123,28 @@ body.dark .cnqs-btn-count {
   color: #b45309;
 }
 
+.cnqs-intro-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cnqs-intro-btn:hover {
+  background: #ffedd5;
+  border-color: #ea580c;
+}
+
+body.dark .cnqs-intro-btn {
+  background: #2a3942;
+  border-color: #ea580c;
+  color: #fdba74;
+}
+
 .cnqs-lib-btn {
   margin-left: auto;
   padding: 4px 8px;
@@ -140,7 +162,29 @@ body.dark .cnqs-btn-count {
   background: #e2e8f0;
 }
 
-body.dark .cnqs-lib-btn {
+body.dark .cnqs-intro-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #fdba74;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cnqs-intro-btn:hover {
+  background: #ffedd5;
+  border-color: #ea580c;
+}
+
+body.dark .cnqs-intro-btn {
+  background: #2a3942;
+  border-color: #ea580c;
+  color: #fdba74;
+}
+
+.cnqs-lib-btn {
   color: #8696a0;
 }
 

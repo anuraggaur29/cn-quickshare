@@ -38,6 +38,51 @@
   let isBusy = false;
   let clickHandler = null;
 
+  function formatLearnerName(rawTitle, mode) {
+    const clean = (rawTitle || '').trim();
+    if (!clean) return 'there';
+    // If the chat title is a phone number (e.g. +91 98765 43210), fallback to 'there'
+    if (/^[+\d\s\-()]+$/.test(clean)) return 'there';
+    if (mode === 'full') return clean;
+    return clean.split(/\s+/)[0] || clean;
+  }
+
+  function pasteIntroMessage() {
+    try {
+      if (!chrome.runtime?.id) throw new Error('Extension context invalidated');
+    } catch {
+      alert('CN QuickShare was reloaded. Please refresh this WhatsApp Web tab (F5).');
+      return;
+    }
+
+    chrome.runtime.sendMessage({ type: 'CNQS_GET_SETTINGS' }, (resp) => {
+      const settings = resp?.settings || {};
+      const chatInfo = ns.dom.getActiveChatInfo();
+      const learnerName = formatLearnerName(chatInfo?.title, settings.learnerNameMode || 'first');
+      const myName = (settings.counselorName || 'Anurag').trim();
+      const role = (settings.counselorRole || 'Senior Program Consultant').trim();
+      const template =
+        settings.introTemplate ||
+        'Hi {{learner_name}}\n{{my_name}} this side from Coding Ninjas\n{{role}}\nSharing the program details below:';
+
+      const text = template
+        .replace(/\{\{\s*learner_name\s*\}\}/gi, learnerName)
+        .replace(/\{\{\s*my_name\s*\}\}/gi, myName)
+        .replace(/\{\{\s*role\s*\}\}/gi, role);
+
+      const requestId = `cnqs_intro_${Date.now()}`;
+      window.postMessage(
+        {
+          source: 'CNQS_ISOLATED',
+          type: 'PASTE_TEXT',
+          requestId,
+          payload: { text },
+        },
+        window.location.origin
+      );
+    });
+  }
+
   function createBarElement() {
     const bar = document.createElement('div');
     bar.id = BAR_ID;
@@ -86,6 +131,18 @@
     }
 
     bar.appendChild(btnGroup);
+
+    const introBtn = document.createElement('button');
+    introBtn.type = 'button';
+    introBtn.className = 'cnqs-intro-btn';
+    introBtn.title = 'Paste customized intro message into chatbox (manual send)';
+    introBtn.textContent = 'Intro Msg';
+    introBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      pasteIntroMessage();
+    });
+    bar.appendChild(introBtn);
 
     const libBtn = document.createElement('button');
     libBtn.type = 'button';

@@ -267,6 +267,10 @@ async function renderHistory() {
 
 async function renderSettings() {
   const settings = await getSettings();
+  document.getElementById('setting-counselor-name').value = settings.counselorName || '';
+  document.getElementById('setting-counselor-role').value = settings.counselorRole || '';
+  document.getElementById('setting-learner-mode').value = settings.learnerNameMode || 'first';
+  document.getElementById('setting-intro-template').value = settings.introTemplate || '';
   document.getElementById('setting-delay').value = settings.stepDelayMs;
   document.getElementById('setting-timeout').value = settings.confirmTimeoutMs;
 }
@@ -468,9 +472,21 @@ document.getElementById('import-backup-input').addEventListener('change', async 
 });
 
 document.getElementById('save-settings-btn').addEventListener('click', async () => {
-  const stepDelayMs = Number(document.getElementById('setting-delay').value) || 750;
+  const counselorName = document.getElementById('setting-counselor-name').value.trim() || 'Anurag';
+  const counselorRole =
+    document.getElementById('setting-counselor-role').value.trim() || 'Senior Program Consultant';
+  const learnerNameMode = document.getElementById('setting-learner-mode').value || 'first';
+  const introTemplate = document.getElementById('setting-intro-template').value;
+  const stepDelayMs = Number(document.getElementById('setting-delay').value) || 650;
   const confirmTimeoutMs = Number(document.getElementById('setting-timeout').value) || 15000;
-  await saveSettings({ stepDelayMs, confirmTimeoutMs });
+  await saveSettings({
+    counselorName,
+    counselorRole,
+    learnerNameMode,
+    introTemplate,
+    stepDelayMs,
+    confirmTimeoutMs,
+  });
   const statusEl = document.getElementById('settings-status');
   statusEl.textContent = 'Settings saved.';
   statusEl.classList.remove('hidden');
