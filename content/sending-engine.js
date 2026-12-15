@@ -11,7 +11,7 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function attachViaPageBridge({ filename, mimeType, dataBase64 }, timeoutMs = 6000) {
+  function attachViaPageBridge({ filename, mimeType, dataBase64 }, timeoutMs = 12000) {
     return new Promise((resolve) => {
       const requestId = `cnqs_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       let timer = null;

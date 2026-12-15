@@ -1,7 +1,8 @@
 /**
- * Runs in the MAIN world of https://web.whatsapp.com/ so File/DataTransfer
- * and HTMLInputElement.prototype.click interception share WhatsApp Web's JS realm.
- * Only activates briefly when explicitly triggered by CN QuickShare.
+ * Runs in the MAIN world of https://web.whatsapp.com/ so File, DataTransfer,
+ * ClipboardEvent, DragEvent, and HTMLInputElement.prototype.click share
+ * WhatsApp Web's exact JS realm.
+ * Only activates when explicitly triggered by CN QuickShare.
  */
 (function () {
   const ORIGINAL_INPUT_CLICK = HTMLInputElement.prototype.click;
@@ -18,7 +19,6 @@
     armedResolve = null;
   }
 
-  // Temporary interceptor: only active while armedTransfer is set (max 3s)
   HTMLInputElement.prototype.click = function (...args) {
     if (armedTransfer && this.type === 'file') {
       const dt = armedTransfer;
@@ -32,10 +32,12 @@
       } catch (err) {
         resolve?.({ ok: false, error: err?.message || 'Failed to assign file to input.' });
       }
-      return; // Suppress native OS file picker dialog
+      return;
     }
     return ORIGINAL_INPUT_CLICK.apply(this, args);
   };
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   function base64ToUint8Array(base64) {
     const binary = atob(base64);
@@ -51,6 +53,35 @@
     if (!el) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
+  }
+
+  function isPreviewOpen() {
+    const footer = document.querySelector('#main footer');
+    const selectors = [
+      '[data-testid="media-editor-send"]',
+      'div[role="button"][aria-label="Send"]',
+      'button[aria-label="Send"]',
+      'span[data-icon="send"]',
+      'span[data-icon="wds-ic-send-filled"]',
+    ];
+    for (const sel of selectors) {
+      const matches = Array.from(document.querySelectorAll(sel));
+      for (const el of matches) {
+        if (footer && footer.contains(el)) continue;
+        const btn = el.closest('button, [role="button"]') || el;
+        if (isVisible(btn)) return true;
+      }
+    }
+    return false;
+  }
+
+  async function waitForPreview(timeoutMs = 2500) {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      if (isPreviewOpen()) return true;
+      await sleep(100);
+    }
+    return false;
   }
 
   function findAttachButton() {
@@ -80,31 +111,24 @@
     const byTestId = document.querySelector('[data-testid="mi-attach-document"]');
     if (byTestId && isVisible(byTestId)) return byTestId;
 
-    // Search visible menu items / list items / buttons with exact text "Document"
-    const candidates = Array.from(
-      document.querySelectorAll('li, [role="menuitem"], [role="button"], button')
-    );
-    for (const el of candidates) {
+    // Look for any visible leaf span/div with exact text "Document" inside the popup menu
+    const allEls = Array.from(document.querySelectorAll('span, div, li, button'));
+    for (const el of allEls) {
       if (!isVisible(el)) continue;
-      const text = (el.textContent || '').trim();
-      if (text === 'Document') {
-        return el;
+      if (el.children.length === 0 && (el.textContent || '').trim() === 'Document') {
+        return el.closest('li, [role="menuitem"], [role="button"], button') || el;
       }
     }
     return null;
   }
 
-  function findExistingDocumentInput() {
-    const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
-    return (
-      inputs.find((inp) => {
-        const acc = (inp.getAttribute('accept') || '').trim().toLowerCase();
-        return acc === '*' || acc === '*/*' || (!acc.includes('image') && !acc.includes('video') && !acc.includes('audio'));
-      }) || null
-    );
+  function closeAttachMenuIfOpen() {
+    if (findDocumentMenuItem()) {
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true })
+      );
+    }
   }
-
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   async function attachPdfInMainWorld({ filename, mimeType, dataBase64 }) {
     const bytes = base64ToUint8Array(dataBase64);
@@ -112,16 +136,29 @@
     const dt = new DataTransfer();
     dt.items.add(pdfFile);
 
-    // Strategy 1: If a non-media <input type="file"> is already in DOM, use it directly
-    let existingInput = findExistingDocumentInput();
-    if (existingInput) {
-      existingInput.files = dt.files;
-      existingInput.dispatchEvent(new Event('input', { bubbles: true }));
-      existingInput.dispatchEvent(new Event('change', { bubbles: true }));
-      return { ok: true, method: 'existing_input' };
+    // Strategy 1: ClipboardEvent('paste') on the active chat composer
+    closeAttachMenuIfOpen();
+    await sleep(80);
+    const composer = document.querySelector('#main footer div[contenteditable="true"]');
+    if (composer) {
+      try {
+        composer.focus();
+        const pasteEvt = new ClipboardEvent('paste', {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        });
+        composer.dispatchEvent(pasteEvt);
+        if (await waitForPreview(2000)) {
+          console.debug('[CN QuickShare] Attached via paste:', filename);
+          return { ok: true, method: 'paste' };
+        }
+      } catch (e) {
+        console.debug('[CN QuickShare] Paste strategy failed:', e);
+      }
     }
 
-    // Strategy 2: Open Attach menu -> arm click interceptor -> click "Document"
+    // Strategy 2: Open Attach menu -> arm input.click() interceptor -> click "Document"
     const attachBtn = findAttachButton();
     if (attachBtn) {
       let docItem = findDocumentMenuItem();
@@ -129,49 +166,73 @@
         attachBtn.click();
         for (let i = 0; i < 15; i++) {
           await sleep(100);
-          existingInput = findExistingDocumentInput();
-          if (existingInput) {
-            existingInput.files = dt.files;
-            existingInput.dispatchEvent(new Event('input', { bubbles: true }));
-            existingInput.dispatchEvent(new Event('change', { bubbles: true }));
-            return { ok: true, method: 'menu_mounted_input' };
-          }
           docItem = findDocumentMenuItem();
           if (docItem) break;
         }
       }
 
       if (docItem) {
+        // Check if WhatsApp mounted an <input type="file"> inside the menu
+        const menuContainer = docItem.closest('ul, [role="menu"], [role="dialog"], div');
+        const menuInput =
+          docItem.querySelector('input[type="file"]') ||
+          menuContainer?.querySelector('input[type="file"][accept="*"]') ||
+          menuContainer?.querySelector('input[type="file"]:not([accept*="image"])');
+
+        if (menuInput) {
+          menuInput.files = dt.files;
+          menuInput.dispatchEvent(new Event('input', { bubbles: true }));
+          menuInput.dispatchEvent(new Event('change', { bubbles: true }));
+          if (await waitForPreview(2500)) {
+            console.debug('[CN QuickShare] Attached via menu input:', filename);
+            return { ok: true, method: 'menu_input' };
+          }
+        }
+
+        // Otherwise arm HTMLInputElement.prototype.click interceptor and click Document
         const interceptPromise = new Promise((resolve) => {
           armedTransfer = dt;
           armedResolve = resolve;
           armedTimer = setTimeout(() => {
             disarm();
-            resolve({ ok: false, error: 'Document click did not trigger file input.' });
+            resolve({ ok: false, error: 'Document click did not call input.click().' });
           }, 2000);
         });
 
         docItem.click();
         const res = await interceptPromise;
-        if (res.ok) return res;
+        if (res.ok && (await waitForPreview(2500))) {
+          console.debug('[CN QuickShare] Attached via click intercept:', filename);
+          return { ok: true, method: 'input_click_intercept' };
+        }
       }
     }
 
-    // Strategy 3: MAIN-world Drag & Drop fallback on #main
-    const main = document.querySelector('#main');
-    const dropTarget =
-      main?.querySelector('[data-testid="conversation-panel-messages"]') || main;
-    if (dropTarget) {
+    // Strategy 3: Close attach menu and dispatch Drag & Drop onto #main
+    closeAttachMenuIfOpen();
+    await sleep(120);
+    const dropTargets = [
+      document.querySelector('#main [data-testid="conversation-panel-messages"]'),
+      document.querySelector('#main'),
+    ].filter(Boolean);
+
+    for (const target of dropTargets) {
       const dragInit = { bubbles: true, cancelable: true, dataTransfer: dt };
-      dropTarget.dispatchEvent(new DragEvent('dragenter', dragInit));
+      target.dispatchEvent(new DragEvent('dragenter', dragInit));
       await sleep(80);
-      dropTarget.dispatchEvent(new DragEvent('dragover', dragInit));
+      target.dispatchEvent(new DragEvent('dragover', dragInit));
       await sleep(80);
-      dropTarget.dispatchEvent(new DragEvent('drop', dragInit));
-      return { ok: true, method: 'main_world_drop' };
+      target.dispatchEvent(new DragEvent('drop', dragInit));
+      if (await waitForPreview(2000)) {
+        console.debug('[CN QuickShare] Attached via drop:', filename);
+        return { ok: true, method: 'main_world_drop' };
+      }
     }
 
-    return { ok: false, error: 'Could not attach PDF via WhatsApp Web UI.' };
+    return {
+      ok: false,
+      error: `WhatsApp document preview did not open for "${filename}".`,
+    };
   }
 
   window.addEventListener('message', async (event) => {
