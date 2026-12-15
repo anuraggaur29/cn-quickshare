@@ -166,17 +166,20 @@
   function findPreviewSendButton() {
     const candidates = [
       '[data-testid="media-editor-send"]',
-      'div[role="button"][aria-label="Send"]',
-      'button[aria-label="Send"]',
-      'span[data-icon="send"]',
-      'span[data-icon="wds-ic-send-filled"]',
+      '[data-testid="send"]',
+      'div[role="button"][aria-label*="Send" i]',
+      'button[aria-label*="Send" i]',
+      'div[aria-label*="Send" i]',
+      '[data-icon*="send" i]',
     ];
 
     const footer = document.querySelector('#main footer');
+    const header = document.querySelector('#main header');
     for (const sel of candidates) {
       const matches = Array.from(document.querySelectorAll(sel));
       for (const el of matches) {
-        if (footer && footer.contains(el)) continue; // Exclude chat composer send button
+        if (footer && footer.contains(el)) continue;
+        if (header && header.contains(el)) continue;
         const clickable = el.closest('button, [role="button"]') || el;
         if (isElementVisible(clickable)) {
           return clickable;

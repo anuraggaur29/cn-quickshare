@@ -57,17 +57,20 @@
 
   function isPreviewOpen() {
     const footer = document.querySelector('#main footer');
+    const header = document.querySelector('#main header');
     const selectors = [
       '[data-testid="media-editor-send"]',
-      'div[role="button"][aria-label="Send"]',
-      'button[aria-label="Send"]',
-      'span[data-icon="send"]',
-      'span[data-icon="wds-ic-send-filled"]',
+      '[data-testid="send"]',
+      'div[role="button"][aria-label*="Send" i]',
+      'button[aria-label*="Send" i]',
+      'div[aria-label*="Send" i]',
+      '[data-icon*="send" i]',
     ];
     for (const sel of selectors) {
       const matches = Array.from(document.querySelectorAll(sel));
       for (const el of matches) {
         if (footer && footer.contains(el)) continue;
+        if (header && header.contains(el)) continue;
         const btn = el.closest('button, [role="button"]') || el;
         if (isVisible(btn)) return true;
       }
@@ -149,7 +152,7 @@
           clipboardData: dt,
         });
         composer.dispatchEvent(pasteEvt);
-        if (await waitForPreview(2000)) {
+        if (await waitForPreview(3500)) {
           console.debug('[CN QuickShare] Attached via paste:', filename);
           return { ok: true, method: 'paste' };
         }
