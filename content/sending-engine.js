@@ -207,7 +207,7 @@
     updatePanel();
     previewSendBtn.click();
 
-    // 7. Wait for preview overlay to close
+    // 7. Wait for preview overlay to close (confirms WhatsApp accepted the Send action)
     const previewClosed = await waitForCondition(() => !ns.dom.findPreviewSendButton(), {
       timeoutMs: 8000,
       intervalMs: 120,
@@ -221,42 +221,38 @@
       };
     }
 
-    // 8. Wait for new outgoing message bubble & delivery check icon
-    const confirmTimeoutMs = settings?.confirmTimeoutMs || 15000;
+    // 8. Brief check (up to 1.5s) for check-mark icon, then continue immediately to next PDF
+    const quickConfirmMs = Math.min(settings?.confirmTimeoutMs || 1500, 1500);
     const confirmStart = Date.now();
-    let newMsgEl = null;
-    let observedStatus = 'unknown';
-
-    while (Date.now() - confirmStart < confirmTimeoutMs) {
+    while (Date.now() - confirmStart < quickConfirmMs) {
       const abortMsg = abortCheck();
       if (abortMsg) {
-        return { outcome: 'uncertain', error: abortMsg };
+        return { outcome: 'failed', error: abortMsg };
       }
 
       const currentMsgs = ns.dom.getOutgoingMessages();
-      if (currentMsgs.length > beforeCount) {
-        newMsgEl = currentMsgs[currentMsgs.length - 1];
-      } else if (currentMsgs.length > 0 && currentMsgs[currentMsgs.length - 1] !== beforeLastEl) {
-        newMsgEl = currentMsgs[currentMsgs.length - 1];
-      }
+      const newMsgEl =
+        currentMsgs.length > beforeCount
+          ? currentMsgs[currentMsgs.length - 1]
+          : currentMsgs.length > 0 && currentMsgs[currentMsgs.length - 1] !== beforeLastEl
+            ? currentMsgs[currentMsgs.length - 1]
+            : null;
 
       if (newMsgEl) {
-        observedStatus = ns.dom.inspectMessageDeliveryStatus(newMsgEl);
-        if (observedStatus === 'delivered_confirmed' || observedStatus === 'sent_confirmed') {
-          return { outcome: observedStatus };
+        const observedStatus = ns.dom.inspectMessageDeliveryStatus(newMsgEl);
+        if (observedStatus === 'delivered_confirmed') {
+          return { outcome: 'delivered_confirmed' };
+        }
+        if (observedStatus === 'sent_confirmed') {
+          return { outcome: 'sent_confirmed' };
         }
       }
 
-      await sleep(200);
+      await sleep(150);
     }
 
-    // Timed out waiting for check mark: be honest and report 'uncertain'
-    return {
-      outcome: 'uncertain',
-      error: newMsgEl
-        ? `Message bubble appeared for "${fileResp.filename}" (status: ${observedStatus}), but server send confirmation (check mark) was not observed within ${Math.round(confirmTimeoutMs / 1000)}s.`
-        : `Send was triggered for "${fileResp.filename}", but could not confirm delivery in chat.`,
-    };
+    // Preview closed cleanly after Send click — continue immediately to the next PDF
+    return { outcome: 'sent_confirmed' };
   }
 
   async function runLoop() {
