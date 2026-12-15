@@ -219,6 +219,17 @@
         return;
       }
 
+      if (activeSession.autoSend === false) {
+        for (const item of activeSession.items) {
+          if (item.status === 'send_triggered' || item.status === 'uploading') {
+            item.status = 'sent_confirmed';
+            item.error = null;
+          }
+        }
+        activeSession.state = 'completed';
+        return;
+      }
+
       // 2. All PDFs are queued in preview — click the green Send button once!
       const sendRes = await callPageBridge('CLICK_PREVIEW_SEND', {}, 10000);
       if (!sendRes?.ok) {
@@ -247,7 +258,7 @@
     }
   }
 
-  async function startPackageSend(packageId) {
+  async function startPackageSend(packageId, { autoSend = true } = {}) {
     // 1. Duplicate-click / concurrent session protection
     if (!chrome.runtime?.id) {
       ns.progressPanel.showNotice({
@@ -322,6 +333,7 @@
       sessionId: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       packageId: validation.packageId,
       packageName: validation.packageName,
+      autoSend,
       chatKey: chatInfo.chatKey,
       chatTitle: chatInfo.title,
       state: 'running',

@@ -41,8 +41,38 @@
 
   function init() {
     ns.composerButtons.onPackageClick((packageId) => {
-      ns.sendingEngine.startPackageSend(packageId);
+      ns.sendingEngine.startPackageSend(packageId, { autoSend: true });
     });
+
+    // Allow dragging any CN QuickShare package button and dropping it onto #main
+    document.addEventListener(
+      'dragover',
+      (e) => {
+        if (!e.dataTransfer?.types?.includes('application/x-cnqs-package')) return;
+        const main = e.target?.closest?.('#main');
+        if (!main) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      },
+      true
+    );
+
+    document.addEventListener(
+      'drop',
+      (e) => {
+        if (!e.dataTransfer?.types?.includes('application/x-cnqs-package')) return;
+        const main = e.target?.closest?.('#main');
+        if (!main) return;
+        e.preventDefault();
+        e.stopPropagation();
+        main.classList.remove('cnqs-drop-target');
+        const packageId = e.dataTransfer.getData('application/x-cnqs-package');
+        if (packageId) {
+          ns.sendingEngine.startPackageSend(packageId, { autoSend: false });
+        }
+      },
+      true
+    );
 
     ns.progressPanel.setCallbacks({
       onPause: () => ns.sendingEngine.pause(),

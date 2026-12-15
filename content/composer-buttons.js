@@ -58,8 +58,21 @@
       btn.type = 'button';
       btn.className = `cnqs-pkg-btn cnqs-pkg-${pkg.accent}`;
       btn.dataset.packageId = pkg.id;
-      btn.title = pkg.title;
+      btn.draggable = true;
+      btn.title = `${pkg.title} — Click to send, or drag & drop into chat`;
       btn.innerHTML = `${PDF_ICON_SVG}<span class="cnqs-btn-label">${pkg.label}</span><span class="cnqs-btn-count"></span>`;
+      btn.addEventListener('dragstart', (e) => {
+        if (isBusy) {
+          e.preventDefault();
+          return;
+        }
+        e.dataTransfer.setData('application/x-cnqs-package', pkg.id);
+        e.dataTransfer.effectAllowed = 'copy';
+        document.querySelector('#main')?.classList.add('cnqs-drop-target');
+      });
+      btn.addEventListener('dragend', () => {
+        document.querySelector('#main')?.classList.remove('cnqs-drop-target');
+      });
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
