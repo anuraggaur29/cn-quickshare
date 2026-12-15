@@ -1,0 +1,310 @@
+/**
+ * Central, immutable package and resource definitions for CN QuickShare.
+ *
+ * Total unique resources: 15
+ * - 6 shared between FSD MERN and FSD SpringBOOT
+ * - 2 FSD MERN specific
+ * - 2 FSD SpringBOOT specific
+ * - 5 Data Analytics (DA) specific (including its own separate DA Terms and Conditions)
+ */
+
+export const PACKAGE_IDS = Object.freeze({
+  FSD_MERN: 'fsd_mern',
+  FSD_SPRINGBOOT: 'fsd_springboot',
+  DATA_ANALYTICS: 'data_analytics',
+});
+
+export const RESOURCE_CATEGORIES = Object.freeze({
+  SHARED_FSD: 'Shared FSD',
+  FSD_MERN: 'FSD MERN',
+  FSD_SPRINGBOOT: 'FSD SpringBOOT',
+  DATA_ANALYTICS: 'Data Analytics',
+  UNASSIGNED: 'Unassigned',
+});
+
+export const RESOURCE_DEFINITIONS = Object.freeze({
+  MERN_BROCHURE: Object.freeze({
+    id: 'MERN_BROCHURE',
+    label: 'FSD MERN BROCHURE',
+    category: RESOURCE_CATEGORIES.FSD_MERN,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN]),
+    matchNames: Object.freeze([
+      'fsd mern brochure',
+      'mern brochure',
+    ]),
+  }),
+  MERN_CURRICULUM: Object.freeze({
+    id: 'MERN_CURRICULUM',
+    label: 'MERN CURRICULUM',
+    category: RESOURCE_CATEGORIES.FSD_MERN,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN]),
+    matchNames: Object.freeze([
+      'mern curriculum',
+      'fsd mern curriculum',
+      'mern detailed curriculum',
+    ]),
+  }),
+  SB_BROCHURE: Object.freeze({
+    id: 'SB_BROCHURE',
+    label: 'SpringBOOT Brochure',
+    category: RESOURCE_CATEGORIES.FSD_SPRINGBOOT,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'springboot brochure',
+      'spring boot brochure',
+      'fsd springboot brochure',
+      'java springboot brochure',
+    ]),
+  }),
+  SB_CURRICULUM: Object.freeze({
+    id: 'SB_CURRICULUM',
+    label: 'Java SpringBOOT Detailed Curriculum',
+    category: RESOURCE_CATEGORIES.FSD_SPRINGBOOT,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'java springboot detailed curriculum',
+      'java spring boot detailed curriculum',
+      'springboot detailed curriculum',
+      'springboot curriculum',
+    ]),
+  }),
+  SHARED_OS_SD_DBMS_APTI: Object.freeze({
+    id: 'SHARED_OS_SD_DBMS_APTI',
+    label: 'Detailed curriculum OS, SD, DBMS, Aptitude',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'detailed curriculum os, sd, dbms, aptitude',
+      'detailed curriculum os sd dbms aptitude',
+      'os, sd, dbms, aptitude',
+      'os sd dbms aptitude',
+    ]),
+  }),
+  SHARED_ELECTIVES: Object.freeze({
+    id: 'SHARED_ELECTIVES',
+    label: 'FSD ELECTIVES',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'fsd electives',
+      'electives',
+    ]),
+  }),
+  SHARED_FSD_TERMS: Object.freeze({
+    id: 'SHARED_FSD_TERMS',
+    label: 'Terms and Conditions',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'terms and conditions',
+      'fsd terms and conditions',
+      'terms & conditions',
+      'fsd terms & conditions',
+    ]),
+  }),
+  SHARED_PLACEMENT: Object.freeze({
+    id: 'SHARED_PLACEMENT',
+    label: 'FSD Placement Brochure',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'fsd placement brochure',
+      'placement brochure fsd',
+      'placement brochure',
+    ]),
+  }),
+  SHARED_CAREER_PLAN: Object.freeze({
+    id: 'SHARED_CAREER_PLAN',
+    label: 'Career Plan FSD',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'career plan fsd',
+      'fsd career plan',
+    ]),
+  }),
+  SHARED_JBSD_FEES: Object.freeze({
+    id: 'SHARED_JBSD_FEES',
+    label: 'JBSD Fees',
+    category: RESOURCE_CATEGORIES.SHARED_FSD,
+    shared: true,
+    packages: Object.freeze([PACKAGE_IDS.FSD_MERN, PACKAGE_IDS.FSD_SPRINGBOOT]),
+    matchNames: Object.freeze([
+      'jbsd fees',
+      'jbsd fee',
+      'jbsd fee structure',
+    ]),
+  }),
+  DA_BROCHURE: Object.freeze({
+    id: 'DA_BROCHURE',
+    label: 'DA Brochure',
+    category: RESOURCE_CATEGORIES.DATA_ANALYTICS,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_ANALYTICS]),
+    matchNames: Object.freeze([
+      'da brochure',
+      'data analytics brochure',
+    ]),
+  }),
+  DA_CURRICULUM: Object.freeze({
+    id: 'DA_CURRICULUM',
+    label: 'Detailed Curriculum DA with Gen AI',
+    category: RESOURCE_CATEGORIES.DATA_ANALYTICS,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_ANALYTICS]),
+    matchNames: Object.freeze([
+      'detailed curriculum da with gen ai',
+      'detailed curriculum da with genai',
+      'da detailed curriculum',
+      'da curriculum',
+      'data analytics curriculum',
+    ]),
+  }),
+  DA_TERMS: Object.freeze({
+    id: 'DA_TERMS',
+    label: 'DA Terms and Conditions',
+    category: RESOURCE_CATEGORIES.DATA_ANALYTICS,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_ANALYTICS]),
+    matchNames: Object.freeze([
+      'da terms and conditions',
+      'da terms & conditions',
+      'data analytics terms and conditions',
+      'data analytics terms & conditions',
+    ]),
+  }),
+  DA_CAREER_PLAN: Object.freeze({
+    id: 'DA_CAREER_PLAN',
+    label: 'Career Plan Data Analytics',
+    category: RESOURCE_CATEGORIES.DATA_ANALYTICS,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_ANALYTICS]),
+    matchNames: Object.freeze([
+      'career plan data analytics',
+      'career plan da',
+      'data analytics career plan',
+    ]),
+  }),
+  DA_JBDA_FEES: Object.freeze({
+    id: 'DA_JBDA_FEES',
+    label: 'JBDA Fees',
+    category: RESOURCE_CATEGORIES.DATA_ANALYTICS,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_ANALYTICS]),
+    matchNames: Object.freeze([
+      'jbda fees',
+      'jbda fee',
+      'jbda fee structure',
+    ]),
+  }),
+});
+
+export const PACKAGE_MANIFESTS = Object.freeze({
+  [PACKAGE_IDS.FSD_MERN]: Object.freeze({
+    id: PACKAGE_IDS.FSD_MERN,
+    name: 'FSD MERN',
+    buttonLabel: 'FSD MERN',
+    fullTitle: 'Send FSD MERN Details',
+    resourceIds: Object.freeze([
+      'MERN_BROCHURE',
+      'MERN_CURRICULUM',
+      'SHARED_OS_SD_DBMS_APTI',
+      'SHARED_ELECTIVES',
+      'SHARED_FSD_TERMS',
+      'SHARED_PLACEMENT',
+      'SHARED_CAREER_PLAN',
+      'SHARED_JBSD_FEES',
+    ]),
+  }),
+  [PACKAGE_IDS.FSD_SPRINGBOOT]: Object.freeze({
+    id: PACKAGE_IDS.FSD_SPRINGBOOT,
+    name: 'FSD SpringBOOT',
+    buttonLabel: 'FSD SpringBOOT',
+    fullTitle: 'Send FSD SpringBOOT Details',
+    resourceIds: Object.freeze([
+      'SB_BROCHURE',
+      'SB_CURRICULUM',
+      'SHARED_ELECTIVES',
+      'SHARED_OS_SD_DBMS_APTI',
+      'SHARED_FSD_TERMS',
+      'SHARED_PLACEMENT',
+      'SHARED_CAREER_PLAN',
+      'SHARED_JBSD_FEES',
+    ]),
+  }),
+  [PACKAGE_IDS.DATA_ANALYTICS]: Object.freeze({
+    id: PACKAGE_IDS.DATA_ANALYTICS,
+    name: 'Data Analytics',
+    buttonLabel: 'Data Analytics',
+    fullTitle: 'Send Data Analytics (DA) Details',
+    resourceIds: Object.freeze([
+      'DA_BROCHURE',
+      'DA_CURRICULUM',
+      'DA_TERMS',
+      'DA_CAREER_PLAN',
+      'DA_JBDA_FEES',
+    ]),
+  }),
+});
+
+export const ORDERED_PACKAGE_IDS = Object.freeze([
+  PACKAGE_IDS.FSD_MERN,
+  PACKAGE_IDS.FSD_SPRINGBOOT,
+  PACKAGE_IDS.DATA_ANALYTICS,
+]);
+
+export const ALL_RESOURCE_IDS = Object.freeze(Object.keys(RESOURCE_DEFINITIONS));
+
+/**
+ * Normalize a PDF filename for deterministic matching.
+ * Strips .pdf extension, replaces underscores with spaces, collapses whitespace, lowercases.
+ */
+export function normalizeFilename(filename) {
+  if (typeof filename !== 'string') return '';
+  return filename
+    .trim()
+    .replace(/\.pdf$/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+/**
+ * Match a filename against RESOURCE_DEFINITIONS.
+ * Returns { status: 'matched' | 'ambiguous' | 'unrecognized', resourceIds: string[] }.
+ */
+export function matchFilenameToResource(filename) {
+  const norm = normalizeFilename(filename);
+  if (!norm) {
+    return { status: 'unrecognized', resourceIds: [] };
+  }
+
+  const matchedIds = [];
+  for (const def of Object.values(RESOURCE_DEFINITIONS)) {
+    const candidates = [
+      normalizeFilename(def.label),
+      ...def.matchNames.map((n) => normalizeFilename(n)),
+    ];
+    if (candidates.includes(norm)) {
+      matchedIds.push(def.id);
+    }
+  }
+
+  if (matchedIds.length === 1) {
+    return { status: 'matched', resourceIds: matchedIds };
+  }
+  if (matchedIds.length > 1) {
+    return { status: 'ambiguous', resourceIds: matchedIds };
+  }
+  return { status: 'unrecognized', resourceIds: [] };
+}

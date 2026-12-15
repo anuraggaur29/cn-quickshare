@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CN QuickShare Resource Library</title>
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="../assets/icons/icon48.png" alt="CN QuickShare" class="topbar-logo" />
+        <div>
+          <h1 class="topbar-title">CN QuickShare Resource Library</h1>
+          <p class="topbar-sub">Local IndexedDB PDF Library, Package Sequences &amp; Backup</p>
+        </div>
+      </div>
+      <div class="topbar-stats" id="topbar-stats">
+        <span class="stat-pill" id="stat-slots">0 / 15 Resources</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="library">Resource Library</button>
+      <button type="button" class="tab-btn" data-tab="packages">Package Manager</button>
+      <button type="button" class="tab-btn" data-tab="history">Sending History</button>
+      <button type="button" class="tab-btn" data-tab="backup">Backup &amp; Settings</button>
+    </nav>
+
+    <main class="main-content">
+      <!-- TAB 1: RESOURCE LIBRARY -->
+      <section id="tab-library" class="tab-panel active">
+        <div class="upload-card" id="dropzone">
+          <div class="upload-card-inner">
+            <div>
+              <h2 class="card-title">Bulk Upload PDFs</h2>
+              <p class="card-desc">
+                Select or drop multiple PDFs. Filenames are matched against the 15 configured resources.
+                Shared FSD files are stored once and linked to both FSD MERN &amp; FSD SpringBOOT.
+              </p>
+            </div>
+            <div class="upload-actions">
+              <input id="bulk-file-input" type="file" accept="application/pdf,.pdf" multiple hidden />
+              <button id="bulk-upload-btn" type="button" class="btn btn-primary">Select PDF Files</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="conflict-banner" class="conflict-panel hidden"></div>
+
+        <div class="toolbar">
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Search by resource name or uploaded filename..."
+          />
+          <select id="category-filter" class="select-input">
+            <option value="all">All Categories (15)</option>
+            <option value="Shared FSD">Shared FSD (6)</option>
+            <option value="FSD MERN">FSD MERN Only (2)</option>
+            <option value="FSD SpringBOOT">FSD SpringBOOT Only (2)</option>
+            <option value="Data Analytics">Data Analytics (5)</option>
+          </select>
+        </div>
+
+        <div class="table-card">
+          <table class="resource-table">
+            <thead>
+              <tr>
+                <th>Resource Name</th>
+                <th>Category / Scope</th>
+                <th>Packages</th>
+                <th>Uploaded File</th>
+                <th>Size</th>
+                <th>Uploaded</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resource-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="unassigned-section" class="unassigned-card hidden">
+          <h3 class="section-heading">Unrecognized / Unassigned PDFs</h3>
+          <p class="card-desc">
+            These PDFs did not uniquely match any configured resource name. They are stored locally
+            and will <strong>never</strong> be sent automatically unless you assign them to a slot.
+          </p>
+          <div id="unassigned-list" class="unassigned-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PACKAGE MANAGER -->
+      <section id="tab-packages" class="tab-panel">
+        <div class="info-banner">
+          Package sequences are permanently fixed and deterministic. Replacing a PDF in the Resource Library updates the file without changing its sequence position.
+        </div>
+        <div id="packages-grid" class="packages-grid"></div>
+      </section>
+
+      <!-- TAB 3: SENDING HISTORY -->
+      <section id="tab-history" class="tab-panel">
+        <div class="toolbar">
+          <h2 class="section-heading" style="margin:0;">Sending History</h2>
+          <button id="clear-history-btn" type="button" class="btn btn-secondary">Clear History</button>
+        </div>
+        <div class="table-card">
+          <table class="resource-table">
+            <thead>
+              <tr>
+                <th>Date &amp; Time</th>
+                <th>Package</th>
+                <th>Chat</th>
+                <th>Attachments</th>
+                <th>Status</th>
+                <th>Issues</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: BACKUP & SETTINGS -->
+      <section id="tab-backup" class="tab-panel">
+        <div class="two-col">
+          <div class="panel-card">
+            <h2 class="card-title">Backup &amp; Restore</h2>
+            <p class="card-desc">
+              Export all 15 PDFs, unassigned files, settings, and history into a single local JSON backup file,
+              or restore from a previous backup.
+            </p>
+            <div class="stack-actions">
+              <button id="export-backup-btn" type="button" class="btn btn-primary">Export Full Backup (.json)</button>
+              <input id="import-backup-input" type="file" accept="application/json,.json" hidden />
+              <button id="import-backup-btn" type="button" class="btn btn-secondary">Import Backup (.json)</button>
+            </div>
+            <label class="checkbox-row">
+              <input id="import-overwrite-chk" type="checkbox" />
+              <span>Overwrite existing PDFs if a resource slot is already filled</span>
+            </label>
+            <div id="backup-status" class="status-msg hidden"></div>
+          </div>
+
+          <div class="panel-card">
+            <h2 class="card-title">Sending Engine Settings</h2>
+            <p class="card-desc">
+              Fine-tune timing for WhatsApp Web sequential document uploads.
+            </p>
+            <div class="form-grid">
+              <label class="form-field">
+                <span>Delay between consecutive PDFs (ms)</span>
+                <input id="setting-delay" type="number" min="300" max="5000" step="50" />
+              </label>
+              <label class="form-field">
+                <span>Delivery confirmation timeout (ms)</span>
+                <input id="setting-timeout" type="number" min="5000" max="45000" step="1000" />
+              </label>
+            </div>
+            <div style="margin-top: 12px;">
+              <button id="save-settings-btn" type="button" class="btn btn-primary">Save Settings</button>
+            </div>
+            <div id="settings-status" class="status-msg hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden single-slot file input -->
+  <input id="slot-file-input" type="file" accept="application/pdf,.pdf" hidden />
+
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "CN QuickShare",
+  "version": "1.0.0",
+  "description": "One-click sequential PDF sharing for Coding Ninjas counselling on WhatsApp Web.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://web.whatsapp.com/*"
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "CN QuickShare",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon16.png",
+      "32": "assets/icons/icon32.png",
+      "48": "assets/icons/icon48.png",
+      "128": "assets/icons/icon128.png"
+    }
+  },
+  "options_page": "dashboard/dashboard.html",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "32": "assets/icons/icon32.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://web.whatsapp.com/*"
+      ],
+      "js": [
+        "content/dom-observer.js",
+        "content/composer-buttons.js",
+        "content/progress-panel.js",
+        "content/sending-engine.js",
+        "content/whatsapp-integration.js"
+      ],
+      "css": [
+        "content/whatsapp-ui.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

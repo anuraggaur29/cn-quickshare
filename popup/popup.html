@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CN QuickShare</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand-row">
+        <img src="../assets/icons/icon32.png" alt="CN QuickShare" class="brand-logo" />
+        <div>
+          <h1 class="brand-title">CN QuickShare</h1>
+          <p class="brand-sub">WhatsApp Web PDF Distribution</p>
+        </div>
+      </div>
+      <span id="library-pill" class="pill pill-muted">Loading...</span>
+    </header>
+
+    <section class="section">
+      <h2 class="section-title">Package Readiness</h2>
+      <div id="package-list" class="package-list"></div>
+    </section>
+
+    <section class="actions">
+      <button id="open-dashboard-btn" type="button" class="btn btn-primary">
+        Open Resource Library
+      </button>
+      <button id="open-whatsapp-btn" type="button" class="btn btn-secondary">
+        Open WhatsApp Web
+      </button>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Recent Sends</h2>
+      <div id="recent-history" class="history-list">
+        <p class="empty-note">No sends recorded yet.</p>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

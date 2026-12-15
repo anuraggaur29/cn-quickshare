@@ -1,0 +1,389 @@
+/* Scoped styles for CN QuickShare WhatsApp Web UI */
+
+.cnqs-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #1e293b;
+  flex-wrap: wrap;
+  z-index: 5;
+}
+
+@media (prefers-color-scheme: dark) {
+  body.dark .cnqs-bar {
+    background: #1f2c33;
+    border-top-color: #2a3942;
+    color: #e9edef;
+  }
+}
+
+body.dark .cnqs-bar {
+  background: #1f2c33;
+  border-top-color: #2a3942;
+  color: #e9edef;
+}
+
+.cnqs-brand {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ea580c;
+  margin-right: 2px;
+  user-select: none;
+}
+
+.cnqs-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cnqs-pkg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+body.dark .cnqs-pkg-btn {
+  background: #2a3942;
+  border-color: #3b4a54;
+  color: #e9edef;
+}
+
+.cnqs-pkg-btn:hover:not(:disabled) {
+  border-color: #ea580c;
+  background: #fff7ed;
+}
+
+body.dark .cnqs-pkg-btn:hover:not(:disabled) {
+  border-color: #f97316;
+  background: #33424c;
+}
+
+.cnqs-pkg-btn:disabled,
+.cnqs-pkg-btn.cnqs-is-busy {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cnqs-pkg-btn.cnqs-pkg-incomplete {
+  border-style: dashed;
+  border-color: #f59e0b;
+}
+
+.cnqs-btn-icon {
+  width: 13px;
+  height: 13px;
+  color: #ea580c;
+  flex-shrink: 0;
+}
+
+.cnqs-btn-count {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+body.dark .cnqs-btn-count {
+  background: #111b21;
+  color: #aebac1;
+}
+
+.cnqs-pkg-incomplete .cnqs-btn-count {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.cnqs-lib-btn {
+  margin-left: auto;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cnqs-lib-btn:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+body.dark .cnqs-lib-btn {
+  color: #8696a0;
+}
+
+body.dark .cnqs-lib-btn:hover {
+  color: #e9edef;
+  background: #2a3942;
+}
+
+/* Floating Progress Panel */
+.cnqs-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 76px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+  padding: 14px;
+  z-index: 99999;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 12.5px;
+}
+
+.cnqs-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.cnqs-panel-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ea580c;
+  text-transform: uppercase;
+}
+
+.cnqs-panel-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.cnqs-panel-sub {
+  font-size: 11.5px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.cnqs-icon-close {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.cnqs-icon-close:hover {
+  color: #0f172a;
+}
+
+.cnqs-progress-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #334155;
+  margin-bottom: 5px;
+}
+
+.cnqs-progress-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.cnqs-progress-fill {
+  height: 100%;
+  background: #ea580c;
+  transition: width 0.2s ease;
+}
+
+.cnqs-progress-fill.is-error {
+  background: #dc2626;
+}
+
+.cnqs-status-line {
+  font-size: 12px;
+  color: #334155;
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.cnqs-status-line.is-success {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.cnqs-status-line.is-error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.cnqs-alert {
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.cnqs-alert-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.cnqs-alert-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.cnqs-lists {
+  overflow-y: auto;
+  max-height: 220px;
+  margin-bottom: 10px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 8px;
+}
+
+.cnqs-list-section + .cnqs-list-section {
+  margin-top: 8px;
+}
+
+.cnqs-list-heading {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.cnqs-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cnqs-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 11.5px;
+}
+
+.cnqs-item-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1e293b;
+}
+
+.cnqs-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.cnqs-badge-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.cnqs-badge-active {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.cnqs-badge-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.cnqs-badge-err {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.cnqs-badge-muted {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.cnqs-panel-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cnqs-btn {
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.cnqs-btn-primary {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+.cnqs-btn-primary:hover {
+  background: #c2410c;
+}
+
+.cnqs-btn-secondary {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.cnqs-btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+.cnqs-btn-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.cnqs-btn-danger:hover {
+  background: #fee2e2;
+}
