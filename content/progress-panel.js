@@ -108,7 +108,7 @@
     } else if (isAwaiting) {
       statusText = 'Confirmation required: previous PDF delivery is uncertain.';
     } else if (summary.state === 'completed') {
-      statusText = `${summary.packageName} package sent successfully. ${summary.completed}/${summary.total} attachments completed.`;
+      statusText = `${summary.packageName} queued in exact order (${summary.completed}/${summary.total} PDFs). Click WhatsApp's green Send button to send.`;
     } else if (summary.state === 'cancelled') {
       statusText = `Cancelled. ${summary.completed}/${summary.total} attachments were confirmed sent.`;
     } else if (summary.state === 'failed') {

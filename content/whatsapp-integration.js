@@ -40,11 +40,7 @@
   }
 
   function init() {
-    ns.composerButtons.onPackageClick((packageId) => {
-      ns.sendingEngine.startPackageSend(packageId, { autoSend: true });
-    });
-
-    // Allow dragging any CN QuickShare package button and dropping it onto #main
+    // Drag any CN QuickShare package button and drop it onto #main
     document.addEventListener(
       'dragover',
       (e) => {
@@ -68,7 +64,7 @@
         main.classList.remove('cnqs-drop-target');
         const packageId = e.dataTransfer.getData('application/x-cnqs-package');
         if (packageId) {
-          ns.sendingEngine.startPackageSend(packageId, { autoSend: false });
+          ns.sendingEngine.startPackageSend(packageId);
         }
       },
       true

@@ -59,7 +59,7 @@
       btn.className = `cnqs-pkg-btn cnqs-pkg-${pkg.accent}`;
       btn.dataset.packageId = pkg.id;
       btn.draggable = true;
-      btn.title = `${pkg.title} — Click to send, or drag & drop into chat`;
+      btn.title = `Drag & drop ${pkg.label} into the chat to queue PDFs in order`;
       btn.innerHTML = `${PDF_ICON_SVG}<span class="cnqs-btn-label">${pkg.label}</span><span class="cnqs-btn-count"></span>`;
       btn.addEventListener('dragstart', (e) => {
         if (isBusy) {
@@ -76,9 +76,11 @@
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (clickHandler) {
-          clickHandler(pkg.id);
-        }
+        ns.progressPanel?.showNotice?.({
+          title: `Drag & Drop ${pkg.label}`,
+          message: `Drag and drop the "${pkg.label}" button into the open chat area to queue all PDFs in order.`,
+          type: 'warn',
+        });
       });
       btnGroup.appendChild(btn);
     }

@@ -214,30 +214,6 @@
         }
       }
 
-      if (activeSession.cancelRequested) {
-        activeSession.state = 'cancelled';
-        return;
-      }
-
-      if (activeSession.autoSend === false) {
-        for (const item of activeSession.items) {
-          if (item.status === 'send_triggered' || item.status === 'uploading') {
-            item.status = 'sent_confirmed';
-            item.error = null;
-          }
-        }
-        activeSession.state = 'completed';
-        return;
-      }
-
-      // 2. All PDFs are queued in preview — click the green Send button once!
-      const sendRes = await callPageBridge('CLICK_PREVIEW_SEND', {}, 10000);
-      if (!sendRes?.ok) {
-        activeSession.state = 'failed';
-        activeSession.error = sendRes?.error || 'Could not click WhatsApp preview Send button.';
-        return;
-      }
-
       for (const item of activeSession.items) {
         if (item.status === 'send_triggered' || item.status === 'uploading') {
           item.status = 'sent_confirmed';
@@ -258,7 +234,7 @@
     }
   }
 
-  async function startPackageSend(packageId, { autoSend = true } = {}) {
+  async function startPackageSend(packageId) {
     // 1. Duplicate-click / concurrent session protection
     if (!chrome.runtime?.id) {
       ns.progressPanel.showNotice({
@@ -333,7 +309,6 @@
       sessionId: `sess_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       packageId: validation.packageId,
       packageName: validation.packageName,
-      autoSend,
       chatKey: chatInfo.chatKey,
       chatTitle: chatInfo.title,
       state: 'running',

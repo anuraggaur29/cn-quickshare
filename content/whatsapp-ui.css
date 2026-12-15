@@ -57,8 +57,12 @@ body.dark .cnqs-bar {
   color: #0f172a;
   font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
+  cursor: grab;
   transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.cnqs-pkg-btn:active {
+  cursor: grabbing;
 }
 
 #main.cnqs-drop-target {
