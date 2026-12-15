@@ -79,6 +79,12 @@
   }
 
   function isPreviewOpen() {
+    const captionBox = document.querySelector('div[aria-label*="caption" i][contenteditable="true"]');
+    if (captionBox && isVisible(captionBox)) return true;
+
+    const composer = document.querySelector('#main footer div[contenteditable="true"]');
+    if (composer && isVisible(composer)) return false;
+
     return Boolean(findPreviewSendButton());
   }
 
@@ -284,7 +290,7 @@
       addBtn.click();
       const res = await interceptPromise;
       if (res.ok) {
-        await sleep(300);
+        await sleep(700);
         return { ok: true, method: 'preview_add_btn' };
       }
     }

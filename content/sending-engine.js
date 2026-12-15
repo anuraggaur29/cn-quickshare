@@ -210,7 +210,7 @@
         updatePanel();
 
         if (idx < activeSession.items.length - 1) {
-          await sleep(Math.min(settings.stepDelayMs || 400, 600));
+          await sleep(Math.max(settings.stepDelayMs || 650, 650));
         }
       }
 
