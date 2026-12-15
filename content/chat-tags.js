@@ -1,12 +1,12 @@
 /**
- * Displays a single selected tag ("Prospect" or "Callback") after the learner's
- * name/phone in #main header, or a minimal "+" trigger when blank.
+ * Displays a clean Status dropdown ("Blank", "Prospect", "Callback")
+ * right below the CN QuickShare bar (outside #main header so clicking it
+ * never triggers WhatsApp's Contact Info drawer).
  */
 (function () {
   const ns = (window.CNQuickShare = window.CNQuickShare || {});
 
-  const TAGS_ID = 'cnqs-header-tags';
-  const MENU_ID = 'cnqs-tag-menu';
+  const STATUS_BAR_ID = 'cnqs-status-bar';
 
   let tagsCache = {};
   let loadedOnce = false;
@@ -37,8 +37,7 @@
     } else {
       delete tagsCache[chatKey];
     }
-    closeMenu();
-    renderTagDisplay(chatKey);
+    renderStatusUI(chatKey);
 
     try {
       if (!chrome.runtime?.id) return;
@@ -49,101 +48,45 @@
       });
       if (resp?.ok && resp.tags) {
         tagsCache = resp.tags;
-        renderTagDisplay(chatKey);
+        renderStatusUI(chatKey);
       }
     } catch {
       // Ignore transient errors
     }
   }
 
-  function closeMenu() {
-    document.getElementById(MENU_ID)?.remove();
-  }
+  function renderStatusUI(chatKey) {
+    const bar = document.getElementById(STATUS_BAR_ID);
+    if (!bar) return;
+    bar.dataset.chatKey = chatKey || '';
 
-  function openMenu(anchorEl, chatKey) {
-    closeMenu();
-    const menu = document.createElement('div');
-    menu.id = MENU_ID;
-    menu.className = 'cnqs-tag-menu';
+    const activeTag = chatKey ? tagsCache[chatKey] || '' : '';
+    const select = bar.querySelector('.cnqs-status-select');
+    const pill = bar.querySelector('.cnqs-status-badge');
 
-    const activeTag = chatKey ? tagsCache[chatKey] || null : null;
-    const options = [
-      { id: 'Prospect', label: 'Prospect', cls: 'prospect' },
-      { id: 'Callback', label: 'Callback', cls: 'callback' },
-      { id: null, label: 'Clear (Blank)', cls: 'clear' },
-    ];
-
-    for (const opt of options) {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = `cnqs-tag-menu-item cnqs-tag-menu-${opt.cls}${activeTag === opt.id ? ' is-selected' : ''}`;
-      item.textContent = opt.label;
-      item.addEventListener('mousedown', (e) => e.stopPropagation());
-      item.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setTag(chatKey, opt.id);
-      });
-      menu.appendChild(item);
+    if (select && select.value !== activeTag) {
+      select.value = activeTag;
     }
 
-    const rect = anchorEl.getBoundingClientRect();
-    menu.style.left = `${rect.left}px`;
-    menu.style.top = `${rect.bottom + 4}px`;
-    document.body.appendChild(menu);
-
-    const onOutsideClick = (ev) => {
-      if (!menu.contains(ev.target) && ev.target !== anchorEl) {
-        closeMenu();
-        document.removeEventListener('click', onOutsideClick, true);
-      }
-    };
-    setTimeout(() => document.addEventListener('click', onOutsideClick, true), 0);
-  }
-
-  function findHeaderTitleContainer(header) {
-    if (!header) return null;
-    const titleEl =
-      header.querySelector('[data-testid="conversation-info-header-chat-title"]') ||
-      header.querySelector('span[title][dir="auto"]') ||
-      header.querySelector('span[title]');
-    if (!titleEl) return null;
-    return titleEl.closest('div[role="button"]') || titleEl.parentElement;
-  }
-
-  function renderTagDisplay(chatKey) {
-    const container = document.getElementById(TAGS_ID);
-    if (!container) return;
-    container.dataset.chatKey = chatKey || '';
-
-    const activeTag = chatKey ? tagsCache[chatKey] || null : null;
-    const btn = container.querySelector('.cnqs-tag-trigger');
-    if (!btn) return;
-
-    btn.classList.remove('cnqs-tag-prospect', 'cnqs-tag-callback', 'is-active', 'is-blank');
+    bar.classList.remove('is-prospect', 'is-callback');
     if (activeTag === 'Prospect') {
-      btn.textContent = 'Prospect';
-      btn.title = 'Tagged as Prospect — click to change or clear';
-      btn.classList.add('cnqs-tag-prospect', 'is-active');
+      bar.classList.add('is-prospect');
+      if (pill) pill.textContent = 'Prospect';
     } else if (activeTag === 'Callback') {
-      btn.textContent = 'Callback';
-      btn.title = 'Tagged as Callback — click to change or clear';
-      btn.classList.add('cnqs-tag-callback', 'is-active');
+      bar.classList.add('is-callback');
+      if (pill) pill.textContent = 'Callback';
     } else {
-      btn.textContent = '+';
-      btn.title = 'Mark as Prospect or Callback';
-      btn.classList.add('is-blank');
+      if (pill) pill.textContent = '';
     }
   }
 
   function ensureMounted() {
-    const header = document.querySelector('#main header');
+    const cnqsBar = document.getElementById('cnqs-composer-bar');
     const chatInfo = ns.dom.getActiveChatInfo();
     const chatKey = getStableTagKey(chatInfo);
 
-    if (!header || !chatKey) {
-      document.getElementById(TAGS_ID)?.remove();
-      closeMenu();
+    if (!cnqsBar || !chatKey) {
+      document.getElementById(STATUS_BAR_ID)?.remove();
       return;
     }
 
@@ -152,37 +95,44 @@
       loadTagsFromStorage();
     }
 
-    const titleAnchor = findHeaderTitleContainer(header);
-    if (!titleAnchor || !titleAnchor.parentElement) return;
+    let statusBar = document.getElementById(STATUS_BAR_ID);
+    if (!statusBar) {
+      statusBar = document.createElement('div');
+      statusBar.id = STATUS_BAR_ID;
+      statusBar.className = 'cnqs-status-bar';
 
-    let container = document.getElementById(TAGS_ID);
-    if (!container) {
-      container = document.createElement('div');
-      container.id = TAGS_ID;
-      container.className = 'cnqs-header-tags';
+      const arrow = document.createElement('span');
+      arrow.className = 'cnqs-status-arrow';
+      arrow.textContent = '↳ Status:';
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cnqs-tag-pill cnqs-tag-trigger is-blank';
-      btn.addEventListener('mousedown', (e) => e.stopPropagation());
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
+      const select = document.createElement('select');
+      select.className = 'cnqs-status-select';
+      select.title = 'Set learner status (Prospect, Callback, or Blank)';
+      select.innerHTML = `
+        <option value="">— Blank —</option>
+        <option value="Prospect">Prospect</option>
+        <option value="Callback">Callback</option>
+      `;
+
+      select.addEventListener('change', (e) => {
         e.stopPropagation();
-        const currentKey = container.dataset.chatKey;
-        if (document.getElementById(MENU_ID)) {
-          closeMenu();
-        } else {
-          openMenu(btn, currentKey);
-        }
+        const currentKey = statusBar.dataset.chatKey;
+        setTag(currentKey, select.value);
       });
-      container.appendChild(btn);
+
+      const badge = document.createElement('span');
+      badge.className = 'cnqs-status-badge';
+
+      statusBar.appendChild(arrow);
+      statusBar.appendChild(select);
+      statusBar.appendChild(badge);
     }
 
-    if (container.parentElement !== titleAnchor.parentElement) {
-      titleAnchor.insertAdjacentElement('afterend', container);
+    if (statusBar.previousElementSibling !== cnqsBar) {
+      cnqsBar.insertAdjacentElement('afterend', statusBar);
     }
 
-    renderTagDisplay(chatKey);
+    renderStatusUI(chatKey);
   }
 
   ns.chatTags = {
