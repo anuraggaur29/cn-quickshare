@@ -50,6 +50,8 @@ function categoryBadgeClass(category) {
       return 'badge-sb';
     case 'Data Analytics':
       return 'badge-da';
+    case 'Data Science':
+      return 'badge-da';
     case 'Gen AI':
       return 'badge-shared';
     default:

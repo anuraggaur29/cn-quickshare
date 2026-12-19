@@ -82,10 +82,11 @@ const {
 } = await import('../core/sending-session.js');
 
 test('Package manifests have exact counts, unique resources, and separate DA Terms', () => {
-  assert.equal(ALL_RESOURCE_IDS.length, 17);
+  assert.equal(ALL_RESOURCE_IDS.length, 22);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_MERN].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_SPRINGBOOT].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.DATA_ANALYTICS].resourceIds.length, 5);
+  assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.DATA_SCIENCE].resourceIds.length, 5);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.GEN_AI].resourceIds.length, 2);
 
   const mernSeq = getOrderedSequence(PACKAGE_IDS.FSD_MERN).map((x) => x.resourceId);
@@ -126,6 +127,15 @@ test('Package manifests have exact counts, unique resources, and separate DA Ter
 
   const genAiSeq = getOrderedSequence(PACKAGE_IDS.GEN_AI).map((x) => x.resourceId);
   assert.deepEqual(genAiSeq, ['GENAI_BROCHURE', 'GENAI_FEES']);
+
+  const dscSeq = getOrderedSequence(PACKAGE_IDS.DATA_SCIENCE).map((x) => x.resourceId);
+  assert.deepEqual(dscSeq, [
+    'DSC_BROCHURE',
+    'DSC_CAREER_OUTCOMES',
+    'DSC_PLACEMENT',
+    'DSC_TERMS',
+    'DSC_FEES',
+  ]);
 });
 
 test('Filename matching handles case, extra spaces, and distinguishes FSD vs DA Terms', () => {
@@ -156,15 +166,16 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   }
 
   const meta = await getAllPdfMetadata();
-  assert.equal(meta.length, 17);
+  assert.equal(meta.length, 22);
 
   const snapshot = await getLibrarySnapshot();
-  assert.equal(snapshot.filledSlots, 17);
-  assert.equal(snapshot.totalSlots, 17);
+  assert.equal(snapshot.filledSlots, 22);
+  assert.equal(snapshot.totalSlots, 22);
 
   const mernVal = await validatePackageForSend(PACKAGE_IDS.FSD_MERN);
   const sbVal = await validatePackageForSend(PACKAGE_IDS.FSD_SPRINGBOOT);
   const daVal = await validatePackageForSend(PACKAGE_IDS.DATA_ANALYTICS);
+  const dscVal = await validatePackageForSend(PACKAGE_IDS.DATA_SCIENCE);
   const genAiVal = await validatePackageForSend(PACKAGE_IDS.GEN_AI);
 
   assert.equal(mernVal.valid, true);
@@ -173,6 +184,8 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   assert.equal(sbVal.resolvedItems.length, 8);
   assert.equal(daVal.valid, true);
   assert.equal(daVal.resolvedItems.length, 5);
+  assert.equal(dscVal.valid, true);
+  assert.equal(dscVal.resolvedItems.length, 5);
   assert.equal(genAiVal.valid, true);
   assert.equal(genAiVal.resolvedItems.length, 2);
 });

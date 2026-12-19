@@ -12,6 +12,7 @@ export const PACKAGE_IDS = Object.freeze({
   FSD_MERN: 'fsd_mern',
   FSD_SPRINGBOOT: 'fsd_springboot',
   DATA_ANALYTICS: 'data_analytics',
+  DATA_SCIENCE: 'data_science',
   GEN_AI: 'gen_ai',
 });
 
@@ -20,6 +21,7 @@ export const RESOURCE_CATEGORIES = Object.freeze({
   FSD_MERN: 'FSD MERN',
   FSD_SPRINGBOOT: 'FSD SpringBOOT',
   DATA_ANALYTICS: 'Data Analytics',
+  DATA_SCIENCE: 'Data Science',
   GEN_AI: 'Gen AI',
   UNASSIGNED: 'Unassigned',
 });
@@ -234,6 +236,69 @@ export const RESOURCE_DEFINITIONS = Object.freeze({
       'genai fee structure',
     ]),
   }),
+  DSC_BROCHURE: Object.freeze({
+    id: 'DSC_BROCHURE',
+    label: 'DSC Brochure',
+    category: RESOURCE_CATEGORIES.DATA_SCIENCE,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_SCIENCE]),
+    matchNames: Object.freeze([
+      'dsc brochure',
+      'data science brochure',
+      'cn dsc brochure',
+    ]),
+  }),
+  DSC_CAREER_OUTCOMES: Object.freeze({
+    id: 'DSC_CAREER_OUTCOMES',
+    label: 'career outcomes and guide',
+    category: RESOURCE_CATEGORIES.DATA_SCIENCE,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_SCIENCE]),
+    matchNames: Object.freeze([
+      'career outcomes and guide',
+      'dsc career outcomes and guide',
+      'career outcomes & guide',
+      'career outcomes guide',
+    ]),
+  }),
+  DSC_PLACEMENT: Object.freeze({
+    id: 'DSC_PLACEMENT',
+    label: 'CN DSC placement',
+    category: RESOURCE_CATEGORIES.DATA_SCIENCE,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_SCIENCE]),
+    matchNames: Object.freeze([
+      'cn dsc placement',
+      'dsc placement',
+      'dsc placement brochure',
+      'cn dsc placement brochure',
+    ]),
+  }),
+  DSC_TERMS: Object.freeze({
+    id: 'DSC_TERMS',
+    label: 'terms and conditions DSC',
+    category: RESOURCE_CATEGORIES.DATA_SCIENCE,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_SCIENCE]),
+    matchNames: Object.freeze([
+      'terms and conditions dsc',
+      'dsc terms and conditions',
+      'terms & conditions dsc',
+      'dsc terms & conditions',
+    ]),
+  }),
+  DSC_FEES: Object.freeze({
+    id: 'DSC_FEES',
+    label: 'DSC Fees',
+    category: RESOURCE_CATEGORIES.DATA_SCIENCE,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.DATA_SCIENCE]),
+    matchNames: Object.freeze([
+      'dsc fees',
+      'dsc fee',
+      'dsc fee structure',
+    ]),
+  }),
 });
 
 export const PACKAGE_MANIFESTS = Object.freeze({
@@ -282,6 +347,19 @@ export const PACKAGE_MANIFESTS = Object.freeze({
       'DA_JBDA_FEES',
     ]),
   }),
+  [PACKAGE_IDS.DATA_SCIENCE]: Object.freeze({
+    id: PACKAGE_IDS.DATA_SCIENCE,
+    name: 'Data Science',
+    buttonLabel: 'Data Science',
+    fullTitle: 'Send Data Science (DSC) Details',
+    resourceIds: Object.freeze([
+      'DSC_BROCHURE',
+      'DSC_CAREER_OUTCOMES',
+      'DSC_PLACEMENT',
+      'DSC_TERMS',
+      'DSC_FEES',
+    ]),
+  }),
   [PACKAGE_IDS.GEN_AI]: Object.freeze({
     id: PACKAGE_IDS.GEN_AI,
     name: 'Gen AI',
@@ -298,6 +376,7 @@ export const ORDERED_PACKAGE_IDS = Object.freeze([
   PACKAGE_IDS.FSD_MERN,
   PACKAGE_IDS.FSD_SPRINGBOOT,
   PACKAGE_IDS.DATA_ANALYTICS,
+  PACKAGE_IDS.DATA_SCIENCE,
   PACKAGE_IDS.GEN_AI,
 ]);
 

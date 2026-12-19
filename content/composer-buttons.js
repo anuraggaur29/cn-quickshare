@@ -27,6 +27,12 @@
       accent: 'da',
     },
     {
+      id: 'data_science',
+      label: 'Data Science',
+      title: 'Send Data Science (DSC) Details (5 PDFs)',
+      accent: 'dsc',
+    },
+    {
       id: 'gen_ai',
       label: 'Gen AI',
       title: 'Send Gen AI Details (2 PDFs)',
