@@ -54,6 +54,8 @@ function categoryBadgeClass(category) {
       return 'badge-da';
     case 'Gen AI':
       return 'badge-shared';
+    case 'GenAI Job Bootcamp':
+      return 'badge-sb';
     default:
       return '';
   }

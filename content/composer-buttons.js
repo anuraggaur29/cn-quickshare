@@ -38,6 +38,12 @@
       title: 'Send Gen AI Details (2 PDFs)',
       accent: 'genai',
     },
+    {
+      id: 'genai_jb',
+      label: 'GenAI JB',
+      title: 'Send GenAI Job Bootcamp Details (3 PDFs)',
+      accent: 'genaijb',
+    },
   ];
 
   const PDF_ICON_SVG = `<svg class="cnqs-btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">

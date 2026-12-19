@@ -14,6 +14,7 @@ export const PACKAGE_IDS = Object.freeze({
   DATA_ANALYTICS: 'data_analytics',
   DATA_SCIENCE: 'data_science',
   GEN_AI: 'gen_ai',
+  GENAI_JB: 'genai_jb',
 });
 
 export const RESOURCE_CATEGORIES = Object.freeze({
@@ -23,6 +24,7 @@ export const RESOURCE_CATEGORIES = Object.freeze({
   DATA_ANALYTICS: 'Data Analytics',
   DATA_SCIENCE: 'Data Science',
   GEN_AI: 'Gen AI',
+  GENAI_JB: 'GenAI Job Bootcamp',
   UNASSIGNED: 'Unassigned',
 });
 
@@ -236,6 +238,46 @@ export const RESOURCE_DEFINITIONS = Object.freeze({
       'genai fee structure',
     ]),
   }),
+  GENAI_JB_BROCHURE: Object.freeze({
+    id: 'GENAI_JB_BROCHURE',
+    label: 'GenAI JB Brochure',
+    category: RESOURCE_CATEGORIES.GENAI_JB,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.GENAI_JB]),
+    matchNames: Object.freeze([
+      'genai jb brochure',
+      'gen ai jb brochure',
+      'genai job bootcamp brochure',
+      'gen ai job bootcamp brochure',
+    ]),
+  }),
+  GENAI_JB_TERMS: Object.freeze({
+    id: 'GENAI_JB_TERMS',
+    label: 'Terms and conditions GENAi JB',
+    category: RESOURCE_CATEGORIES.GENAI_JB,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.GENAI_JB]),
+    matchNames: Object.freeze([
+      'terms and conditions genai jb',
+      'terms and conditons genai jb',
+      'terms & conditions genai jb',
+      'genai jb terms and conditions',
+      'genai jb terms',
+    ]),
+  }),
+  GENAI_JB_FEES: Object.freeze({
+    id: 'GENAI_JB_FEES',
+    label: 'GenAI JB Fees',
+    category: RESOURCE_CATEGORIES.GENAI_JB,
+    shared: false,
+    packages: Object.freeze([PACKAGE_IDS.GENAI_JB]),
+    matchNames: Object.freeze([
+      'genai jb fees',
+      'gen ai jb fees',
+      'genai jb fee',
+      'genai job bootcamp fees',
+    ]),
+  }),
   DSC_BROCHURE: Object.freeze({
     id: 'DSC_BROCHURE',
     label: 'DSC Brochure',
@@ -370,6 +412,17 @@ export const PACKAGE_MANIFESTS = Object.freeze({
       'GENAI_FEES',
     ]),
   }),
+  [PACKAGE_IDS.GENAI_JB]: Object.freeze({
+    id: PACKAGE_IDS.GENAI_JB,
+    name: 'GenAI Job Bootcamp',
+    buttonLabel: 'GenAI JB',
+    fullTitle: 'Send GenAI Job Bootcamp Details',
+    resourceIds: Object.freeze([
+      'GENAI_JB_BROCHURE',
+      'GENAI_JB_TERMS',
+      'GENAI_JB_FEES',
+    ]),
+  }),
 });
 
 export const ORDERED_PACKAGE_IDS = Object.freeze([
@@ -378,6 +431,7 @@ export const ORDERED_PACKAGE_IDS = Object.freeze([
   PACKAGE_IDS.DATA_ANALYTICS,
   PACKAGE_IDS.DATA_SCIENCE,
   PACKAGE_IDS.GEN_AI,
+  PACKAGE_IDS.GENAI_JB,
 ]);
 
 export const ALL_RESOURCE_IDS = Object.freeze(Object.keys(RESOURCE_DEFINITIONS));

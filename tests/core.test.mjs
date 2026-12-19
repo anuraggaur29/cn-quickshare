@@ -82,12 +82,13 @@ const {
 } = await import('../core/sending-session.js');
 
 test('Package manifests have exact counts, unique resources, and separate DA Terms', () => {
-  assert.equal(ALL_RESOURCE_IDS.length, 22);
+  assert.equal(ALL_RESOURCE_IDS.length, 25);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_MERN].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.FSD_SPRINGBOOT].resourceIds.length, 8);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.DATA_ANALYTICS].resourceIds.length, 5);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.DATA_SCIENCE].resourceIds.length, 5);
   assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.GEN_AI].resourceIds.length, 2);
+  assert.equal(PACKAGE_MANIFESTS[PACKAGE_IDS.GENAI_JB].resourceIds.length, 3);
 
   const mernSeq = getOrderedSequence(PACKAGE_IDS.FSD_MERN).map((x) => x.resourceId);
   assert.deepEqual(mernSeq, [
@@ -136,6 +137,13 @@ test('Package manifests have exact counts, unique resources, and separate DA Ter
     'DSC_TERMS',
     'DSC_FEES',
   ]);
+
+  const genAiJbSeq = getOrderedSequence(PACKAGE_IDS.GENAI_JB).map((x) => x.resourceId);
+  assert.deepEqual(genAiJbSeq, [
+    'GENAI_JB_BROCHURE',
+    'GENAI_JB_TERMS',
+    'GENAI_JB_FEES',
+  ]);
 });
 
 test('Filename matching handles case, extra spaces, and distinguishes FSD vs DA Terms', () => {
@@ -166,17 +174,18 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   }
 
   const meta = await getAllPdfMetadata();
-  assert.equal(meta.length, 22);
+  assert.equal(meta.length, 25);
 
   const snapshot = await getLibrarySnapshot();
-  assert.equal(snapshot.filledSlots, 22);
-  assert.equal(snapshot.totalSlots, 22);
+  assert.equal(snapshot.filledSlots, 25);
+  assert.equal(snapshot.totalSlots, 25);
 
   const mernVal = await validatePackageForSend(PACKAGE_IDS.FSD_MERN);
   const sbVal = await validatePackageForSend(PACKAGE_IDS.FSD_SPRINGBOOT);
   const daVal = await validatePackageForSend(PACKAGE_IDS.DATA_ANALYTICS);
   const dscVal = await validatePackageForSend(PACKAGE_IDS.DATA_SCIENCE);
   const genAiVal = await validatePackageForSend(PACKAGE_IDS.GEN_AI);
+  const genAiJbVal = await validatePackageForSend(PACKAGE_IDS.GENAI_JB);
 
   assert.equal(mernVal.valid, true);
   assert.equal(mernVal.resolvedItems.length, 8);
@@ -188,6 +197,8 @@ test('Upload all 15 PDFs, verify deduplication (15 stored once), and validate al
   assert.equal(dscVal.resolvedItems.length, 5);
   assert.equal(genAiVal.valid, true);
   assert.equal(genAiVal.resolvedItems.length, 2);
+  assert.equal(genAiJbVal.valid, true);
+  assert.equal(genAiJbVal.resolvedItems.length, 3);
 });
 
 test('Missing file detection stops validation before sending', async () => {
